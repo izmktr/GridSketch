@@ -37,7 +37,42 @@ internal static class PropertyToggleChecks
         Set("selectedId", scene.Canvas.Id); Call("RefreshAll");
         if (visible.Visibility != Visibility.Collapsed || locked.Visibility != Visibility.Collapsed) throw new Exception("Canvas unexpectedly exposes visibility or lock");
         if (!panel.IsEnabled) throw new Exception("Selecting an unlocked object must restore property editing");
-        Set("savedState", scene.Snapshot());
+        var multi = new SceneDocument();
+        var a = new SceneObject { Kind = ObjectKind.Shape, Visible = false, Locked = true };
+        var b = new SceneObject { Kind = ObjectKind.Shape };
+        var hiddenParent = new SceneObject { Kind = ObjectKind.Group, Visible = false };
+        hiddenParent.Children.Add(b); multi.Canvas.Children.AddRange([a, hiddenParent]);
+        Set("document", multi); Set("selectedId", a.Id);
+        var selection = (HashSet<string>)typeof(MainWindow).GetField("layerSelection", flags)!.GetValue(window)!;
+        selection.Clear(); selection.UnionWith([a.Id, b.Id]); Call("RefreshAll");
+        if (visible.Visibility != Visibility.Visible || locked.Visibility != Visibility.Visible || visible.IsChecked is not null || locked.IsChecked is not null
+            || visible.Content is not Grid || locked.Content is not Grid) throw new Exception("Mixed multi-selection icons missing");
+        string before = multi.Snapshot();
+        visible.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        if (!a.Visible || !b.Visible || hiddenParent.Visible || visible.IsChecked != true || selection.Count != 2) throw new Exception("Mixed visibility must show selected objects only, independent of ancestors");
+        Call("Undo");
+        multi = (SceneDocument)typeof(MainWindow).GetField("document", flags)!.GetValue(window)!;
+        if (multi.Snapshot() != before) throw new Exception("Batch visibility undo was not atomic");
+        Call("Redo");
+        multi = (SceneDocument)typeof(MainWindow).GetField("document", flags)!.GetValue(window)!;
+        locked.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        if (multi.Find(a.Id)!.Locked || multi.Find(b.Id)!.Locked) throw new Exception("Mixed locks must clear on first click");
+        locked.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        if (!multi.Find(a.Id)!.Locked || !multi.Find(b.Id)!.Locked) throw new Exception("Uniform unlocked selection must lock together");
+        locked.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        visible.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        if (multi.Find(a.Id)!.Visible || multi.Find(b.Id)!.Visible) throw new Exception("Uniform visible selection must hide together");
+        multi.Find(hiddenParent.Id)!.Locked = true; Call("RefreshAll");
+        if (visible.IsEnabled || locked.IsEnabled) throw new Exception("External locked ancestor must block batch toggles");
+        before = multi.Snapshot(); visible.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        if (multi.Snapshot() != before) throw new Exception("Blocked batch partially changed selection");
+        selection.Clear(); selection.UnionWith([hiddenParent.Id, b.Id]); Set("selectedId", hiddenParent.Id); Call("RefreshAll");
+        locked.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        if (multi.Find(hiddenParent.Id)!.Locked || multi.Find(b.Id)!.Locked) throw new Exception("Selected parent/child cannot unlock together");
+        selection.Clear(); selection.UnionWith([multi.Canvas.Id, b.Id]); Set("selectedId", b.Id); Call("RefreshAll");
+        if (visible.IsEnabled || locked.IsEnabled) throw new Exception("Canvas batch should not modify root visibility");
+        selection.Clear(); Set("selectedId", multi.Canvas.Id); Call("RefreshAll");
+        Set("savedState", multi.Snapshot());
         Console.WriteLine("PASS: Immediate property icons, pending editor preservation, apply, undo/redo, parent lock and canvas behavior");
     }
 }
