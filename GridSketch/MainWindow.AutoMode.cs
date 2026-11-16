@@ -17,7 +17,7 @@ public partial class MainWindow
         AutoModeButton.IsChecked = autoMode;
         MoveModeButton.IsChecked = !autoMode && !cellEditMode;
         CellModeButton.IsChecked = !autoMode && cellEditMode;
-        AutoModeButton.ToolTip = "自動：選択レイヤーに応じて切り替え（現在：" + (cellEditMode ? "マス・辺の編集" : "移動") + "）\nAlt＋クリック：キャンバスからレイヤーを選択";
+        AutoModeButton.ToolTip = "自動（A）：選択レイヤーに応じて切り替え（現在：" + (cellEditMode ? "マス・辺の編集" : "移動") + "）";
         if (!cellEditMode) GridInput.Visibility = Visibility.Collapsed;
     }
     private void ClearCanvasPick()

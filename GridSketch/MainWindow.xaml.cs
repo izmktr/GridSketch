@@ -87,6 +87,9 @@ public partial class MainWindow : Window
     private void LayerSelected(object sender, RoutedPropertyChangedEventArgs<object> e)
     {
         if (refreshing || selectingLayers || e.NewValue is not TreeViewItem item) return;
+        // Rebuilt TreeView items can raise selection again after layout. This is
+        // not a layer change: preserve the active text cell and its input focus.
+        if (Equals(item.Tag, selectedId)) return;
         if (!Equals(item.Tag, selectedId)) commitLayerNameEdit?.Invoke();
         if (!Equals(item.Tag, selectedId)) { CommitPropertyEdit(); BreakUndoMerge(); }
         layerSelection.Clear(); layerSelection.Add((string)item.Tag); layerAnchor = (string)item.Tag; PaintLayerSelection();

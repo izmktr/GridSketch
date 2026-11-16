@@ -16,6 +16,14 @@ public partial class MainWindow
 
     private bool HandleEditorShortcut(Key key, ModifierKeys modifiers, bool typing)
     {
+        // Route file shortcuts explicitly to the window, independent of a child
+        // control's command bindings (including the transparent grid text input).
+        if (modifiers == ModifierKeys.Control && key is Key.S or Key.O or Key.N)
+        {
+            var command = key == Key.S ? ApplicationCommands.Save : key == Key.O ? ApplicationCommands.Open : ApplicationCommands.New;
+            if (command.CanExecute(null, this)) command.Execute(null, this);
+            return true;
+        }
         if (activeTab is null) return false;
         if (modifiers == ModifierKeys.Control && key is Key.W or Key.F4)
         { CloseTabClick(this, new RoutedEventArgs()); return true; }
@@ -47,9 +55,9 @@ public partial class MainWindow
         if (modifiers == ModifierKeys.Control && key is Key.D0 or Key.NumPad0)
         { Zoom.Value = 1; return true; }
         if (modifiers != ModifierKeys.None) return false;
-        if (key is Key.V or Key.E)
+        if (key is Key.A or Key.V or Key.E)
         {
-            ModeChanged(key == Key.V ? MoveModeButton : CellModeButton, new RoutedEventArgs());
+            ModeChanged(key == Key.A ? AutoModeButton : key == Key.V ? MoveModeButton : CellModeButton, new RoutedEventArgs());
             Viewport.Focus(); return true;
         }
         if (key == Key.F2 && Layers.IsKeyboardFocusWithin)

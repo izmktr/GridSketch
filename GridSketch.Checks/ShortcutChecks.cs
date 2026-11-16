@@ -39,6 +39,10 @@ internal static class ShortcutChecks
         Press(Key.V); Check(!(bool)Field("cellEditMode")!, "V must select move mode");
         Check(!Press(Key.E, typing: true) && !(bool)Field("cellEditMode")!, "Typing E must not change modes");
         Press(Key.E); Check((bool)Field("cellEditMode")!, "E must select edit mode");
+        Check(!Press(Key.A, typing: true) && !(bool)Field("autoMode")!, "Typing A must not change modes");
+        Check(!Press(Key.A, ModifierKeys.Control) && !(bool)Field("autoMode")!, "Ctrl+A must not change modes");
+        Press(Key.A); Check((bool)Field("autoMode")! && !(bool)Field("cellEditMode")!, "A must select auto mode and resolve shape to move");
+        Press(Key.E); Check(!(bool)Field("autoMode")! && (bool)Field("cellEditMode")!, "E must leave auto mode");
         var zoom = (Slider)window.FindName("Zoom"); zoom.Value = 2; Press(Key.D0, ModifierKeys.Control);
         Check(zoom.Value == 1, "Ctrl+0 must restore 100 percent zoom"); Press(Key.Home);
         var other = new SceneDocument(); var otherFile = Path.Combine(directory, "shortcut-second.gridsketch"); other.Save(otherFile);
