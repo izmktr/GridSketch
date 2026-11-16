@@ -6,7 +6,7 @@ namespace GridSketch;
 
 public partial class MainWindow
 {
-    private bool autoMode;
+    private bool autoMode = true;
     private bool altPickActive;
     private bool suppressPickAltKeyUp;
     internal static bool AutoEdits(SceneObject node) => node.Kind is ObjectKind.Border or ObjectKind.GridText

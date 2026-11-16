@@ -16,7 +16,7 @@ public partial class MainWindow
         public List<string> Undo = [], Redo = [], Selection = [];
         public double Zoom = 1;
         public Point Center;
-        public bool AutoMode;
+        public bool AutoMode = true;
         public bool HasView, CellMode = true, TextVertical, TextInCell, InputStopped;
         public string? Anchor;
         public CellPosition? Cell, Range;
