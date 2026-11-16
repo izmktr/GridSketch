@@ -16,6 +16,7 @@ public partial class MainWindow
         public List<string> Undo = [], Redo = [], Selection = [];
         public double Zoom = 1;
         public Point Center;
+        public bool AutoMode;
         public bool HasView, CellMode = true, TextVertical, TextInCell, InputStopped;
         public string? Anchor;
         public CellPosition? Cell, Range;
@@ -32,7 +33,7 @@ public partial class MainWindow
         if (activeTab is null) return;
         activeTab.Document = document; activeTab.Path = path; activeTab.SelectedId = selectedId; activeTab.Saved = savedState;
         activeTab.Undo = undo.Reverse().ToList(); activeTab.Redo = redo.Reverse().ToList();
-        activeTab.Selection = layerSelection.ToList(); activeTab.CellMode = cellEditMode;
+        activeTab.Selection = layerSelection.ToList(); activeTab.CellMode = cellEditMode; activeTab.AutoMode = autoMode;
         activeTab.Anchor = layerAnchor; activeTab.TextVertical = Surface.TextVertical; activeTab.TextInCell = Surface.TextInCell; activeTab.InputStopped = gridInputStopped;
         activeTab.Cell = Surface.ActiveCell; activeTab.Range = Surface.RangeEnd; activeTab.Zoom = Zoom.Value;
         activeTab.Center = new Point((Viewport.HorizontalOffset + Viewport.ViewportWidth / 2) / Zoom.Value - Surface.OriginX,
@@ -60,6 +61,7 @@ public partial class MainWindow
         redo.Clear(); foreach (var state in tab.Redo) redo.Push(state);
         layerSelection.Clear(); foreach (var id in tab.Selection) layerSelection.Add(id); layerAnchor = tab.Anchor;
         Surface.TextVertical = tab.TextVertical; Surface.TextInCell = tab.TextInCell; gridInputStopped = tab.InputStopped;
+        ClearCanvasPick(); autoMode = tab.AutoMode;
         cellEditMode = tab.CellMode; CellModeButton.IsChecked = cellEditMode; MoveModeButton.IsChecked = !cellEditMode;
         Surface.Selected = null; Surface.ActiveCell = null; Surface.RangeEnd = null; Surface.HoveredEdge = null;
         RefreshAll(); Surface.ActiveCell = tab.Cell; Surface.RangeEnd = tab.Range;

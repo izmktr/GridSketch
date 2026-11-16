@@ -117,7 +117,13 @@
   <Button x:Name="ApplyPartButton" DockPanel.Dock="Top" Content="ライブラリへ反映" Visibility="Collapsed" HorizontalAlignment="Left" Click="ApplyPartClick"/>
   <Border x:Name="EditorToolbar" DockPanel.Dock="Top" Background="White" Padding="8">
    <WrapPanel VerticalAlignment="Center">
-    <ToggleButton x:Name="MoveModeButton" Style="{StaticResource IconToggleStyle}" Width="36" Height="32" Margin="8,0,3,0" Click="ModeChanged" ToolTip="移動（V）：オブジェクトを選択・ドラッグ移動" AutomationProperties.Name="移動モード">
+    <ToggleButton x:Name="AutoModeButton" Style="{StaticResource IconToggleStyle}" Width="36" Height="32" Margin="8,0,3,0" Click="ModeChanged" ToolTip="自動" AutomationProperties.Name="自動モード">
+     <Grid Width="24" Height="24">
+      <Path Data="M2,1 L2,18 6,14 9,21 12,19 9,12 15,12 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="1.4"/>
+      <TextBlock Text="A" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+     </Grid>
+    </ToggleButton>
+    <ToggleButton x:Name="MoveModeButton" Style="{StaticResource IconToggleStyle}" Width="36" Height="32" Margin="3,0" Click="ModeChanged" ToolTip="移動（V）：オブジェクトを選択・ドラッグ移動" AutomationProperties.Name="移動モード">
      <Path Data="M10,1 L10,19 M1,10 L19,10 M6,5 L10,1 14,5 M6,15 L10,19 14,15 M5,6 L1,10 5,14 M15,6 L19,10 15,14" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="1.6" Width="20" Height="20" Stretch="Uniform"/>
     </ToggleButton>
     <ToggleButton x:Name="CellModeButton" Style="{StaticResource IconToggleStyle}" Width="36" Height="32" Margin="3,0,12,0" IsChecked="True" Click="ModeChanged" ToolTip="選択・編集（E）：マスや辺をクリック・ドラッグで編集" AutomationProperties.Name="マス・辺の選択編集モード">

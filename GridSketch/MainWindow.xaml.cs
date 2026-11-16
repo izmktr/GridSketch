@@ -31,11 +31,12 @@ public partial class MainWindow : Window
         InitializeComponent();
         Layers.PreviewMouseDown += LayerMouseDown;
         Surface.MouseRightButtonDown += GridContextMenu;
+        PreviewKeyDown += CanvasPickKeyDown; PreviewKeyUp += CanvasPickKeyUp;
         PreviewKeyDown += CancelLineHandle;
         PreviewKeyDown += EditorShortcutKey;
         PreviewKeyDown += GridRangeDeleteKey;
         PreviewKeyDown += GuidePreviewKeyDown; PreviewKeyUp += GuidePreviewKeyUp;
-        Deactivated += (_, _) => SetCleanPreview(false);
+        Deactivated += (_, _) => { SetCleanPreview(false); ClearCanvasPick(); suppressPickAltKeyUp = false; };
         TextCompositionManager.AddPreviewTextInputStartHandler(GridInput, (_, _) => gridComposing = true);
         GridInput.AddHandler(TextCompositionManager.PreviewTextInputEvent, new TextCompositionEventHandler(GridInputText), true);
         GridInput.AddHandler(TextCompositionManager.TextInputEvent, new TextCompositionEventHandler(GridInputText), true);
@@ -104,6 +105,7 @@ public partial class MainWindow : Window
         foreach (var update in propertySectionSummaries) update();
         double oldX = Surface.OriginX, oldY = Surface.OriginY;
         double scrollX = Viewport.HorizontalOffset, scrollY = Viewport.VerticalOffset;
+        SyncInteractionMode();
         Surface.ShowSelectionBounds = !cellEditMode;
         UpdateDisplayPreview();
         Surface.Refresh(document);
@@ -513,8 +515,10 @@ public partial class MainWindow : Window
     private void ModeChanged(object sender, RoutedEventArgs e)
     {
         FinishDrag(); Surface.ReleaseMouseCapture();
-        cellEditMode = ReferenceEquals(sender, CellModeButton);
-        MoveModeButton.IsChecked = !cellEditMode; CellModeButton.IsChecked = cellEditMode;
+        CommitPropertyEdit(); ClearCanvasPick();
+        autoMode = ReferenceEquals(sender, AutoModeButton);
+        if (!autoMode) cellEditMode = ReferenceEquals(sender, CellModeButton);
+        SyncInteractionMode();
         Surface.ShowSelectionBounds = !cellEditMode;
         Surface.HoveredEdge = null; Surface.Preview = [];
         if (!cellEditMode) GridInput.Visibility = Visibility.Collapsed;
@@ -525,6 +529,7 @@ public partial class MainWindow : Window
     {
         if (Surface.CleanPreview) { e.Handled = true; return; }
         var p = e.GetPosition(Surface); var node = Selected;
+        if (Keyboard.Modifiers == ModifierKeys.Alt) { PickCanvasLayer(p); e.Handled = true; return; }
         if (cellEditMode)
         {
             if (!document.Shown(node)) { Status.Text = "表示してからマス・辺を編集してください。"; return; }
@@ -568,6 +573,7 @@ public partial class MainWindow : Window
                 return null;
             }
             var hit = Hit(document.Canvas); if (hit is null) return; selectedId = hit.Id; RefreshAll(); node = Selected;
+            if (autoMode && cellEditMode) return;
         }
         if (node == document.Canvas || node.Kind == ObjectKind.Group && node.OrganizeOnly || !document.Editable(node)) return;
         dragSnapshot = document.Snapshot(); dragContentOrigin = SceneDocument.MovesCellContents(node) ? SceneDocument.Restore(dragSnapshot).Find(node.Id) : null;
@@ -588,6 +594,8 @@ public partial class MainWindow : Window
             var current = Surface.ToWorld(p); var parent = document.Parent(node)!; var inverse = document.World(parent); inverse.Invert(); var delta = inverse.Transform(current) - inverse.Transform(start);
             document.MoveOnGrid(node, dragPosition, delta, dragContentOrigin, Zoom.Value); RefreshSurface(); return;
         }
+        if (!Surface.CleanPreview && Keyboard.Modifiers == ModifierKeys.Alt) { UpdateCanvasPick(p); return; }
+        if (altPickActive) ClearCanvasPick();
         var handle = cellEditMode ? null : Surface.LineHandleAt(p);
         if (handle != Surface.HoveredLineHandle) { Surface.HoveredLineHandle = handle; Surface.Cursor = handle is null ? null : Cursors.SizeAll; Surface.InvalidateVisual(); }
         var grid = document.GridFor(node); var edge = cellEditMode && node.Kind is ObjectKind.Border or ObjectKind.EdgeSelection or ObjectKind.CellFrame && grid is not null && document.Shown(node) ? Surface.EdgeAt(grid, p, Zoom.Value) : null;
@@ -619,7 +627,7 @@ public partial class MainWindow : Window
     }
     private void SurfaceUp(object sender, MouseButtonEventArgs e) { if (paintStroke is not null) paintStroke.Move(Surface.EditLocal(paintGrid!, e.GetPosition(Surface))); FinishDrag(); Surface.ReleaseMouseCapture(); }
     private void SurfaceLostCapture(object sender, MouseEventArgs e) => FinishDrag();
-    private void SurfaceLeave(object sender, MouseEventArgs e) { Surface.HoveredCell = null; Surface.HoveredEdge = null; if (lineHandleDrag is null) { Surface.HoveredLineHandle = null; Surface.Cursor = null; } Surface.InvalidateVisual(); }
+    private void SurfaceLeave(object sender, MouseEventArgs e) { ClearCanvasPick(); Surface.HoveredCell = null; Surface.HoveredEdge = null; if (lineHandleDrag is null) { Surface.HoveredLineHandle = null; Surface.Cursor = null; } Surface.InvalidateVisual(); }
     private void ZoomChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (Surface is null || Viewport is null) return;

@@ -11,6 +11,7 @@ public sealed class SceneRenderer
     public DrawingGroup Drawing { get; } = new();
     public Rect ContentBounds { get; private set; } = Rect.Empty;
     public Rect OutputBounds { get; private set; }
+    private readonly Dictionary<string, DrawingGroup> pickDrawings = [];
     public Dictionary<string, Rect> Bounds { get; } = [];
     public SceneRenderer(SceneDocument document)
     {
@@ -201,6 +202,28 @@ public sealed class SceneRenderer
             var content = ContentBounds; content.Union(world); ContentBounds = content;
         }
         drawing.Transform = applyLayout ? new MatrixTransform(Document.EffectiveLocalMatrix(node)) : LocalTransform(node); parent.DrawDrawing(drawing);
+        if (recordBounds) pickDrawings[node.Id] = drawing;
+    }
+    public SceneObject? PickLayer(Point world)
+    {
+        SceneObject? Walk(SceneObject parent)
+        {
+            foreach (var node in parent.Children)
+            {
+                if (!Document.Shown(node) || !Document.Editable(node)) continue;
+                if (!node.IsStateSelector && Walk(node) is { } nested) return nested;
+                if (node.Kind is ObjectKind.Grid or ObjectKind.Group) continue;
+                if (!Bounds.TryGetValue(node.Id, out var bounds) || !bounds.Contains(world) || !pickDrawings.TryGetValue(node.Id, out var drawing)) continue;
+                var visual = new DrawingVisual();
+                using (var dc = visual.RenderOpen())
+                {
+                    dc.PushTransform(new MatrixTransform(Document.World(parent))); dc.DrawDrawing(drawing); dc.Pop();
+                }
+                if (VisualTreeHelper.HitTest(visual, world) is not null) return node;
+            }
+            return null;
+        }
+        return Walk(Document.Canvas);
     }
     public DrawingGroup ObjectTemplate(SceneObject node)
     {
@@ -525,6 +548,7 @@ public sealed partial class SceneSurface : FrameworkElement
             dc.Pop();
         }
         DrawLineHandles(dc);
+        DrawPickCandidate(dc);
         dc.Pop();
     }
 }
