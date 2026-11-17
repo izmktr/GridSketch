@@ -32,8 +32,9 @@ internal static class LineHandleChecks
         var surface = (SceneSurface)window.FindName("Surface");
         ((System.Windows.Controls.Slider)window.FindName("Zoom")).Value = 2;
         Point SurfacePoint(Point p) { var world = scene.World(line).Transform(p); return new(world.X + surface.OriginX, world.Y + surface.OriginY); }
-        var point = SurfacePoint(new(line.ControlX, line.ControlY));
-        Check(surface.LineHandleAt(point + new Vector(4, 0)) == LineHandle.Control && surface.LineHandleAt(point + new Vector(6, 0)) is null, "Handle hit area is zoom independent");
+        var tangent = LinePath.Tangent(0, true);
+        var point = SurfacePoint(LinePath.HandlePoint(line, tangent));
+        Check(surface.LineHandleAt(point + new Vector(4, 0)) == tangent && surface.LineHandleAt(point + new Vector(6, 0)) is null, "Handle hit area is zoom independent");
         surface.ShowSelectionBounds = false; Check(surface.LineHandleAt(point) is null, "Cell editing hides handles"); surface.ShowSelectionBounds = true;
         line.Locked = true; Check(surface.LineHandleAt(point) is null, "Locked lines have no editable handles"); line.Locked = false;
         var before = scene.Snapshot();

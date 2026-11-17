@@ -186,6 +186,7 @@ public partial class MainWindow : Window
     private void RequireEditable(SceneObject node) { if (!document.Editable(node)) throw new InvalidOperationException("オブジェクトまたは親がロックされています。"); }
     private void BuildProperties()
     {
+        SyncInteractionMode(); Surface.ShowSelectionBounds = !cellEditMode; Surface.InvalidateVisual();
         refreshPartLibrary?.Invoke();
         UpdatePropertyHelp();
         CommitPropertyEdit(); propertySectionSummaries.Clear(); Properties.Children.Clear();
@@ -299,20 +300,7 @@ public partial class MainWindow : Window
                 Choice("形", node.Shape, ["四角", "角丸", "楕円"], v => node.Shape = v); Pair("幅（px）", node.Width, v => node.Width = v, "高さ（px）", node.Height, v => node.Height = v, 1, 1000);
                 ColorField("塗り色", node.FillColor, v => node.FillColor = v); ColorField("線の色", node.Color, v => node.Color = v); Number("線の太さ", node.Thickness, v => node.Thickness = v, 0, 64); break;
             case ObjectKind.Line:
-                Choice("経路", node.PathKind, ["直線", "折れ線", "曲線"], v => node.PathKind = v);
-                var pathChoice = (ComboBox)Properties.Children[Properties.Children.Count - 1];
-                LinePointFields(node, LineHandle.Start, "始点");
-                LinePointFields(node, LineHandle.End, "終点");
-                int controlStart = Properties.Children.Count;
-                LinePointFields(node, LineHandle.Control, "制御点");
-                var controlFields = Properties.Children.Cast<UIElement>().Skip(controlStart).ToList();
-                void UpdateControlFields()
-                {
-                    foreach (var field in controlFields)
-                        field.Visibility = node.PathKind == "直線" ? Visibility.Collapsed : Visibility.Visible;
-                }
-                UpdateControlFields();
-                pathChoice.SelectionChanged += (_, _) => UpdateControlFields();
+                LinePathProperties(node);
                 Section("矢印");
                 Choice("始点の矢印", node.StartArrow, ["なし", "三角", "開いた矢印"], v => node.StartArrow = v); Choice("終点の矢印", node.EndArrow, ["なし", "三角", "開いた矢印"], v => node.EndArrow = v);
                 Number("矢印の大きさ", node.ArrowSize, v => node.ArrowSize = v, 1, 200); Section("線の見た目"); ColorField("線の色", node.Color, v => node.Color = v); Number("線の太さ", node.Thickness, v => node.Thickness = v, 0, 64); StrokeIconChoice("線種", node.LineStyle, ["実線", "破線", "点線"], v => node.LineStyle = v); break;
@@ -562,6 +550,7 @@ public partial class MainWindow : Window
             });
             Surface.InvalidateVisual(); Status.Text = $"{c.Column + 1}列・{c.Row + 1}行を選択。Shift+クリックで範囲選択。"; return;
         }
+        if (e.ClickCount == 2 && InsertLinePoint(p)) { e.Handled = true; return; }
         if (StartLineHandle(p)) { e.Handled = true; return; }
         var world = Surface.ToWorld(p);
         if (node == document.Canvas || !document.Shown(node) || !Surface.Renderer!.Bounds.TryGetValue(node.Id, out var selectedBounds) || !selectedBounds.Contains(world))

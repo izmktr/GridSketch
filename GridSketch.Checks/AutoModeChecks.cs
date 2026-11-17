@@ -23,6 +23,10 @@ internal static class AutoModeChecks
         if (!(bool)Get("cellEditMode")! || auto.IsChecked != true) throw new Exception("Auto border mode failed");
         Set("selectedId", shape.Id); Call("RefreshAll");
         if ((bool)Get("cellEditMode")! || auto.IsChecked != true) throw new Exception("Auto shape mode failed");
+        Call("LayerSelected", window.FindName("Layers"), new RoutedPropertyChangedEventArgs<object>(null!, new TreeViewItem { Tag = border.Id }));
+        if (!(bool)Get("cellEditMode")!) throw new Exception("Layer selection must update auto edit mode");
+        Call("LayerSelected", window.FindName("Layers"), new RoutedPropertyChangedEventArgs<object>(null!, new TreeViewItem { Tag = shape.Id }));
+        if ((bool)Get("cellEditMode")!) throw new Exception("Layer selection must update auto move mode");
         Call("ModeChanged", window.FindName("MoveModeButton"), new RoutedEventArgs());
         Set("selectedId", border.Id); Call("RefreshAll");
         if ((bool)Get("cellEditMode")! || auto.IsChecked != false) throw new Exception("Explicit move mode must persist");

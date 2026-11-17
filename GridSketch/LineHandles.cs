@@ -10,23 +10,22 @@ public sealed class LineHandleDrag
     private readonly SceneObject node, source;
     private readonly SceneDocument document;
     private readonly Matrix parentWorld;
-    private readonly Point start, end, control;
+    private readonly Point original;
     public LineHandle Handle { get; }
     public LineHandleDrag(SceneDocument document, SceneObject node, LineHandle handle)
     {
         this.node = node; this.document = document; Handle = handle;
         document.NormalizeLine(node);
+        if (handle != LineHandle.Control) LinePath.Ensure(node);
         source = SceneDocument.Restore(document.Snapshot()).Find(node.Id)!;
         parentWorld = document.Parent(node) is { } parent ? document.World(parent) : Matrix.Identity;
-        start = document.LinePoint(node, LineHandle.Start, false);
-        end = document.LinePoint(node, LineHandle.End, false);
-        control = document.LinePoint(node, LineHandle.Control, false);
+        original = document.LinePoint(node, handle, false);
     }
     public void Move(Vector worldDelta, double zoom)
     {
         var inverse = parentWorld; inverse.Invert(); var delta = inverse.Transform(worldDelta);
-        var original = Handle == LineHandle.Start ? start : Handle == LineHandle.End ? end : control;
         node.X = source.X; node.Y = source.Y; node.GridColumn = source.GridColumn; node.GridRow = source.GridRow;
+        node.LineVertices = source.LineVertices?.Select(v => v.Copy()).ToList();
         node.EndX = source.EndX; node.EndY = source.EndY; node.ControlX = source.ControlX; node.ControlY = source.ControlY;
         if (worldDelta.LengthSquared == 0) return;
         var point = original + delta;
@@ -57,9 +56,14 @@ public sealed partial class SceneSurface
         if (!ShowSelectionBounds || Selected is not { Kind: ObjectKind.Line } node || Renderer is null
             || !Renderer.Document.Shown(node) || !Renderer.Document.Editable(node)) yield break;
         var matrix = Renderer.Document.World(node);
-        yield return (LineHandle.Start, matrix.Transform(new Point()));
-        yield return (LineHandle.End, matrix.Transform(new Point(node.EndX, node.EndY)));
-        if (node.PathKind != "直線") yield return (LineHandle.Control, matrix.Transform(new Point(node.ControlX, node.ControlY)));
+        var vertices = LinePath.Vertices(node);
+        for (int i=0; i<vertices.Count; i++)
+        {
+            yield return (LinePath.Anchor(i, vertices.Count), matrix.Transform(vertices[i].Point));
+            if (LinePath.Kind(node) != "ベジェ曲線") continue;
+            if (i>0) { var h=LinePath.Tangent(i,false); yield return (h,matrix.Transform(LinePath.HandlePoint(node,h))); }
+            if (i<vertices.Count-1) { var h=LinePath.Tangent(i,true); yield return (h,matrix.Transform(LinePath.HandlePoint(node,h))); }
+        }
     }
     public LineHandle? LineHandleAt(Point surfacePoint)
     {
@@ -72,17 +76,17 @@ public sealed partial class SceneSurface
         var points = HandlePoints().ToList();
         if (points.Count == 0) return;
         double zoom = HandleZoom;
-        if (Selected!.PathKind == "曲線" && points.Count == 3)
+        if (LinePath.Kind(Selected!) == "ベジェ曲線")
         {
-            var guide = new Pen(Brushes.SlateGray, 1 / zoom) { DashStyle = DashStyles.Dash };
-            dc.DrawLine(guide, points[0].Point, points[2].Point); dc.DrawLine(guide, points[2].Point, points[1].Point);
+            var matrix=Renderer!.Document.World(Selected!); var vertices=LinePath.Vertices(Selected!);
+            var guide=new Pen(Brushes.SlateGray,1/zoom) { DashStyle=DashStyles.Dash };
+            foreach(var (h,p) in points.Where(p=>LinePath.IsTangent(p.Handle))) dc.DrawLine(guide,matrix.Transform(vertices[LinePath.Index(h,vertices.Count)].Point),p);
         }
         foreach (var (handle, center) in points)
         {
             bool hovered = HoveredLineHandle == handle; double radius = (hovered ? 6 : 4.5) / zoom;
             var fill = hovered ? Brushes.DodgerBlue : Brushes.White; var pen = new Pen(Brushes.DodgerBlue, 1.5 / zoom);
-            if (handle != LineHandle.Control) dc.DrawEllipse(fill, pen, center, radius, radius);
-            else if (Selected.PathKind == "折れ線") dc.DrawRectangle(fill, pen, new Rect(center.X - radius, center.Y - radius, radius * 2, radius * 2));
+            if (handle != LineHandle.Control && !LinePath.IsTangent(handle)) dc.DrawEllipse(fill, pen, center, radius, radius);
             else
             {
                 var shape = new StreamGeometry();

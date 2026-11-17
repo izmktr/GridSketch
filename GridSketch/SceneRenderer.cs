@@ -143,21 +143,12 @@ public sealed class SceneRenderer
                     else dc.DrawRoundedRectangle(Brush(node.FillColor), pen, rect, node.Shape == "角丸" ? 12 : 0, node.Shape == "角丸" ? 12 : 0);
                     break;
                 case ObjectKind.Line:
-                    var start = new Point(); var end = new Point(node.EndX, node.EndY); var control = new Point(node.ControlX, node.ControlY);
-                    var geometry = new StreamGeometry();
-                    using (var context = geometry.Open())
-                    {
-                        context.BeginFigure(start, false, false);
-                        if (node.PathKind == "曲線") context.QuadraticBezierTo(control, end, true, false);
-                        else { if (node.PathKind == "折れ線") context.LineTo(control, true, false); context.LineTo(end, true, false); }
-                    }
+                    var start = new Point(); var end = new Point(node.EndX, node.EndY);
+                    var geometry = LinePath.Geometry(node);
                     // Cut the stroked shaft at the base of each filled arrowhead, including
                     // square caps and dash caps. Union the head so translucent colors do not overlap.
                     Geometry shaft = pen is null ? Geometry.Empty : geometry.GetWidenedPathGeometry(pen, 0.02, ToleranceType.Absolute);
-                    var startDirection = node.PathKind == "直線" ? start - end : start - control;
-                    var endDirection = node.PathKind == "直線" ? end - start : end - control;
-                    if (startDirection.Length < 0.001) startDirection = start - end;
-                    if (endDirection.Length < 0.001) endDirection = end - start;
+                    var (startDirection, endDirection) = LinePath.Directions(node);
                     var heads = new List<Geometry>();
                     void TrimHead(Point tip, Vector direction, string type)
                     {

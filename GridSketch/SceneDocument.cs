@@ -121,6 +121,8 @@ public sealed class SceneObject
     public string Shape { get; set; } = "四角";
     public string FillColor { get; set; } = "#FFFFFF";
     public string PathKind { get; set; } = "直線";
+    public List<LineVertex>? LineVertices { get; set; }
+    public double CornerRadius { get; set; } = 12;
     public bool PointLine { get; set; }
     public double LineCellWidth { get; set; }
     public double LineCellHeight { get; set; }
@@ -420,12 +422,14 @@ public sealed partial class SceneDocument
             _ = (Color)ColorConverter.ConvertFromString(node.Style.OutlineColor);
             if (parent is not null && (node.Kind == ObjectKind.Canvas || !parent.IsContainer)) throw new InvalidDataException("不正な親子構造です。");
             if (node.IsGridContent && (GridFor(node) is null || node.Angle != 0)) throw new InvalidDataException("マスに配置する内容はグリッド内で管理し、個別に回転できません。");
+            if (!double.IsFinite(node.CornerRadius) || node.CornerRadius < 0 || node.CornerRadius > 10000) throw new InvalidDataException("角丸半径が不正です。");
+            if (node.LineVertices is { } vertices && (vertices.Count < 2 || vertices.Count > 1000 || vertices.Any(p => p is null || new[] { p.X, p.Y, p.InX, p.InY, p.OutX, p.OutY }.Any(v => !double.IsFinite(v) || Math.Abs(v) > 1000000)))) throw new InvalidDataException("ラインの点が不正です。");
             foreach (var value in new[] { node.X, node.Y, node.Angle, node.Width, node.Height, node.Dpi, node.Padding, node.CellSize, node.CellHeight, node.Margin, node.Thickness, node.FontSize, node.EndX, node.EndY, node.ControlX, node.ControlY, node.ArrowSize })
                 if (!double.IsFinite(value) || Math.Abs(value) > 100000) throw new InvalidDataException("数値が範囲外です。");
             if (node.Width < 1 || node.Height < 1 || node.Dpi < 1 || node.Dpi > 2400 || node.Padding < 0 || node.Padding > 1000 || node.Thickness < 0 || node.Thickness > 64 || node.FontSize < 1 || node.FontSize > 512 || node.ArrowSize < 1 || node.ArrowSize > 200) throw new InvalidDataException("サイズ・DPI・線幅が範囲外です。");
             foreach (var color in new[] { node.Color, node.FillColor, node.Background }) _ = (Color)ColorConverter.ConvertFromString(color);
             if (string.IsNullOrWhiteSpace(node.Font) || node.Text is null || node.Text.Length > 10000) throw new InvalidDataException("文字設定が不正です。");
-            if (node.LineStyle is not ("実線" or "破線" or "点線") || node.Pattern is not ("個別" or "外枠" or "内側" or "すべて") || node.PathKind is not ("直線" or "折れ線" or "曲線") || node.Shape is not ("四角" or "角丸" or "楕円") || node.Alignment is not ("左上" or "上" or "右上" or "左" or "中央" or "右" or "左下" or "下" or "右下") || node.StartArrow is not ("なし" or "三角" or "開いた矢印") || node.EndArrow is not ("なし" or "三角" or "開いた矢印")) throw new InvalidDataException("種類の設定が不正です。");
+            if (node.LineStyle is not ("実線" or "破線" or "点線") || node.Pattern is not ("個別" or "外枠" or "内側" or "すべて") || node.PathKind is not ("直線" or "折れ線" or "曲線" or "角丸折れ線" or "なめらかな曲線" or "ベジェ曲線" or "B-スプライン") || node.Shape is not ("四角" or "角丸" or "楕円") || node.Alignment is not ("左上" or "上" or "右上" or "左" or "中央" or "右" or "左下" or "下" or "右下") || node.StartArrow is not ("なし" or "三角" or "開いた矢印") || node.EndArrow is not ("なし" or "三角" or "開いた矢印")) throw new InvalidDataException("種類の設定が不正です。");
             if (node.Kind == ObjectKind.Grid && (node.Columns is < 1 or > 200 || node.Rows is < 1 or > 200 || node.CellSize < 12 || node.CellSize > 256 || node.CellHeight < 12 || node.CellHeight > 256 || node.Margin < 0 || node.Margin >= node.CellSize / 2 || node.MarginY < 0 || node.MarginY >= node.CellHeight / 2)) throw new InvalidDataException("マス数は1～200、マス寸法は12～256、左右・上下のマス内余白はマス寸法の半分未満にしてください。");
             if (node.IsGridContent && GridFor(node) is { } grid)
             {

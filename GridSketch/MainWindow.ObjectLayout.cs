@@ -51,6 +51,7 @@ public partial class MainWindow
                 node.ControlX = lineGrid.CellSize; node.ControlY = -lineGrid.CellHeight;
                 node.LineCellWidth = lineGrid.CellSize; node.LineCellHeight = lineGrid.CellHeight;
             }
+            LinePath.Ensure(node);
             return;
         }
         var layoutParent = parent;

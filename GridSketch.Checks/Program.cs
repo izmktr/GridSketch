@@ -119,6 +119,7 @@ internal static class Program
             ImagePlacementChecks.Run(window);
             AlignmentChecks.Run(window, Path.GetDirectoryName(temp)!);
             LineHandleChecks.Run(window);
+            LinePathChecks.Run(window, Path.GetDirectoryName(temp)!);
             AutoModeChecks.Run(window);
             ShortcutFocusChecks.Run(window);
             CanvasChecks.Run(window, Path.GetDirectoryName(temp)!);

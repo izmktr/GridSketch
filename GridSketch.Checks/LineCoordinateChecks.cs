@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Automation;
@@ -81,11 +81,8 @@ internal static class LineCoordinateChecks
             || AutomationProperties.GetName(n).StartsWith("位置合わせ：") || AutomationProperties.GetName(n).StartsWith("サイズの扱い：")),
             "Line properties expose no rotation/alignment/fitting controls");
         var pathChoice = PropertyChecks.Find<ComboBox>(panel, "経路");
-        var controlBox = PropertyChecks.Find<TextBox>(panel, "制御点 X（マス座標）");
-        pathChoice.SelectedItem = "直線"; window.UpdateLayout();
-        Check(!controlBox.IsVisible, "Straight lines hide unused control inputs immediately");
-        pathChoice.SelectedItem = "曲線"; window.UpdateLayout();
-        Check(controlBox.IsVisible, "Curves restore control inputs immediately");
+        Check(pathChoice.Items.Cast<string>().SequenceEqual(LinePath.Kinds), "Line selector exposes all five path kinds");
+        Check(PropertyChecks.Find<TextBox>(panel, "点 1 出ハンドル X（マス座標）") is not null, "Legacy quadratic exposes equivalent cubic handles");
         start = doc.LinePoint(line, LineHandle.Start);
         var endpointBox = PropertyChecks.Find<TextBox>(panel, "終点 X（マス座標）"); endpointBox.Text = "6.5";
         LivePropertyChecks.Commit(window);

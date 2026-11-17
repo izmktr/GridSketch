@@ -13,7 +13,7 @@ public sealed partial class SceneDocument
     public Point LinePoint(SceneObject line, LineHandle handle, bool displayUnits = true)
     {
         var start = LineStart(line);
-        var point = handle switch
+        var point = (int)handle >= 100 ? start + (Vector)LinePath.HandlePoint(line, handle) : handle switch
         {
             LineHandle.End => start + new Vector(line.EndX, line.EndY),
             LineHandle.Control => start + new Vector(line.ControlX, line.ControlY),
@@ -44,10 +44,20 @@ public sealed partial class SceneDocument
         {
             line.EndX += start.X - point.X; line.EndY += start.Y - point.Y;
             line.ControlX += start.X - point.X; line.ControlY += start.Y - point.Y;
+            if (line.LineVertices is { } points)
+                foreach (var vertex in points.Skip(1).SkipLast(1)) { vertex.X += start.X - point.X; vertex.Y += start.Y - point.Y; }
             SetLineStart(line, point);
         }
         else if (handle == LineHandle.End) { line.EndX = point.X - start.X; line.EndY = point.Y - start.Y; }
-        else { line.ControlX = point.X - start.X; line.ControlY = point.Y - start.Y; }
+        else if (handle == LineHandle.Control) { line.ControlX = point.X - start.X; line.ControlY = point.Y - start.Y; }
+        else
+        {
+            LinePath.Ensure(line); var points = LinePath.Vertices(line); int i = LinePath.Index(handle, points.Count);
+            var local = point - start; var vertex = line.LineVertices![i];
+            if (!LinePath.IsTangent(handle)) { vertex.X = local.X; vertex.Y = local.Y; }
+            else if ((int)handle % 2 == 1) { vertex.OutX = local.X - points[i].X; vertex.OutY = local.Y - points[i].Y; }
+            else { vertex.InX = local.X - points[i].X; vertex.InY = local.Y - points[i].Y; }
+        }
     }
     private static void ClearLinePlacement(SceneObject line)
     {
@@ -67,15 +77,17 @@ public sealed partial class SceneDocument
         bool editableStroke = line.Thickness * sx <= 64 && line.ArrowSize * sx is >= 1 and <= 200;
         if (!legacy && (!uniform || !editableStroke))
             throw new InvalidOperationException("線幅や矢印の形を保つにはフレームが必要です。ラインをフレームにまとめてから操作してください。");
+        LinePath.Transform(line, matrix);
         var end = matrix.Transform(new Vector(line.EndX, line.EndY));
         var control = matrix.Transform(new Vector(line.ControlX, line.ControlY));
         line.EndX = end.X; line.EndY = end.Y; line.ControlX = control.X; line.ControlY = control.Y;
-        if (uniform && editableStroke) { line.Thickness *= sx; line.ArrowSize *= sx; }
+        if (uniform && editableStroke) { line.Thickness *= sx; line.ArrowSize *= sx; line.CornerRadius *= sx; }
         ClearLinePlacement(line);
         SetLineStart(line, new(matrix.OffsetX, matrix.OffsetY));
     }
     public static void ScaleLinePoints(SceneObject line, double x, double y)
     {
+        LinePath.Transform(line, new Matrix(x, 0, 0, y, 0, 0));
         line.EndX *= x; line.EndY *= y; line.ControlX *= x; line.ControlY *= y;
     }
     private void ReparentPointLine(SceneObject line, SceneObject target)

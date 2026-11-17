@@ -103,18 +103,7 @@ public sealed partial class SceneDocument
         }
         if (node.Kind == ObjectKind.Line)
         {
-            var bounds = new Rect(new Point(0, 0), new Point(node.EndX, node.EndY));
-            if (node.PathKind == "折れ線") bounds.Union(new Point(node.ControlX, node.ControlY));
-            else if (node.PathKind == "曲線")
-            {
-                var curve = new StreamGeometry();
-                using (var context = curve.Open())
-                {
-                    context.BeginFigure(new Point(), false, false);
-                    context.QuadraticBezierTo(new Point(node.ControlX, node.ControlY), new Point(node.EndX, node.EndY), true, false);
-                }
-                bounds = curve.Bounds;
-            }
+            var bounds = LinePath.Geometry(node).Bounds;
             bounds.Inflate(Math.Max(0.5, node.Thickness / 2), Math.Max(0.5, node.Thickness / 2));
             return bounds;
         }

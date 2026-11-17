@@ -9,8 +9,8 @@ public partial class MainWindow
         string unit = document.UsesGridCoordinates(node) ? "マス座標" : "px";
         var point = document.LinePoint(node, handle);
         Pair($"{name} X（{unit}）", point.X,
-            v => document.SetLinePoint(node, handle, new Point(v, document.LinePoint(node, handle).Y)),
+            v => { LinePath.Ensure(node); document.SetLinePoint(node, handle, new Point(v, document.LinePoint(node, handle).Y)); },
             $"{name} Y（{unit}）", point.Y,
-            v => document.SetLinePoint(node, handle, new Point(document.LinePoint(node, handle).X, v)));
+            v => { LinePath.Ensure(node); document.SetLinePoint(node, handle, new Point(document.LinePoint(node, handle).X, v)); });
     }
 }

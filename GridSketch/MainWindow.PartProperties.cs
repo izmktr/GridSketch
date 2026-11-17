@@ -19,6 +19,7 @@ public partial class MainWindow
         ["GridColumn"] = "マス座標・列", ["GridRow"] = "マス座標・行", ["Glyphs"] = "グリッド文字",
         ["Edges"] = "罫線", ["FilledCells"] = "塗りマス", ["States"] = "状態", ["StateCells"] = "マスの割り当て",
         ["LineStyle"] = "線種", ["Shape"] = "図形の種類", ["PathKind"] = "ラインの経路",
+        ["LineVertices"] = "ラインの点とハンドル", ["CornerRadius"] = "角丸半径",
         ["EndX"] = "終点 X", ["EndY"] = "終点 Y", ["ControlX"] = "制御点 X", ["ControlY"] = "制御点 Y"
     };
     private static string PartPropertyLabel(string property) => PartPropertyLabels.GetValueOrDefault(property, "その他の設定（" + property + "）");
