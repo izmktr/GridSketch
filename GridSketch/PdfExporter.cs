@@ -43,7 +43,7 @@ public sealed class PdfExporter
     {
         document.Validate(); var exporter = new PdfExporter(document.PdfExport);
         if (document.PdfExport.PrintCompany && document.Canvas.AutoSize)
-            throw new InvalidOperationException("印刷会社用の出力では、キャンバスを固定サイズにして仕上がり寸法を指定してください。");
+            throw new InvalidOperationException("「印刷所へ入稿」の出力では、キャンバスを固定サイズにして仕上がり寸法を指定してください。");
         bool cmyk = document.PdfExport.PrintCompany && document.PdfExport.ConvertToCmyk;
         if (cmyk && document.PdfExport.ProfileData is null)
             throw new InvalidOperationException("エクスポート設定でCMYKのICCプロファイルを選択してください。");

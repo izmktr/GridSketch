@@ -22,7 +22,7 @@ internal static class PrintExportSettingsChecks
             var dialog = window.OwnedWindows.Cast<Window>().Single(w => w.Title == "エクスポート設定");
             try
             {
-                PropertyChecks.Find<ComboBox>(dialog, "PDFプリセット").SelectedItem = "印刷会社用";
+                PropertyChecks.Find<ComboBox>(dialog, "PDFプリセット").SelectedItem = "印刷所へ入稿";
                 var cmyk = PropertyChecks.Find<CheckBox>(dialog, "PDF CMYK変換");
                 if (cmyk.IsChecked != true) throw new Exception("Company preset did not enable CMYK");
                 var profile = PropertyChecks.Find<ComboBox>(dialog, "PDF ICCプロファイル");

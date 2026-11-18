@@ -36,7 +36,7 @@ public partial class MainWindow
         var renderer = new SceneRenderer(document); var size = PdfExporter.PageSize(renderer);
         LabelHere($"仕上がり：{size.Width * 25.4 / 72:0.##} × {size.Height * 25.4 / 72:0.##} mm\nPNG：{renderer.OutputBounds.Width:0} × {renderer.OutputBounds.Height:0} px\n用紙サイズと背景はキャンバスの設定を使用します。");
         LabelHere("プリセット");
-        var preset = new ComboBox { ItemsSource = new[] { "印刷用", "印刷会社用", "軽量", "品質優先", "カスタム" }, SelectedItem = document.PdfExport.Preset }; panel.Children.Add(preset);
+        var preset = new ComboBox { ItemsSource = new[] { "プリンターで印刷", "印刷所へ入稿", "ファイルを小さくする", "画質を保って保存", "自分で設定" }, SelectedItem = document.PdfExport.Preset }; panel.Children.Add(preset);
         bool company = document.PdfExport.PrintCompany;
         byte[]? profileData = document.PdfExport.ProfileData;
         string profileName = document.PdfExport.ProfileName;
@@ -65,7 +65,7 @@ public partial class MainWindow
         LabelHere("画像の圧縮方式");
         var compression = new ComboBox { ItemsSource = new[] { "JPEG（小さくする・画質が変化）", "可逆圧縮（画質を維持）" }, SelectedIndex = document.PdfExport.JpegCompression ? 0 : 1 }; panel.Children.Add(compression);
         LabelHere("JPEG品質（1～100）"); var quality = new TextBox { Text = document.PdfExport.JpegQuality.ToString(), IsEnabled = document.PdfExport.JpegCompression }; panel.Children.Add(quality);
-        LabelHere("印刷用：画像300dpi・JPEG品質90（家庭・オフィス向け）\n軽量：画像150dpi・JPEG品質75\n品質優先：元の解像度・可逆圧縮\n画像の拡大補間は行いません。透明効果は保持します。印刷会社用では用紙を白として出力します。");
+        LabelHere("プリンターで印刷：画像300dpi・JPEG品質90（家庭・オフィス向け）\nファイルを小さくする：画像150dpi・JPEG品質75\n画質を保って保存：元の解像度・可逆圧縮\n画像の拡大補間は行いません。透明効果は保持します。「印刷所へ入稿」では用紙を白として出力します。");
         LabelHere("文字は輪郭に変換し、罫線・図形・矢印とともにベクターで出力します。PDF内の文字検索・コピーには対応しません。PNG固有の設定はありません。");
         bool updating = false;
         void PrintControls()
@@ -90,12 +90,12 @@ public partial class MainWindow
         void Custom()
         {
             PrintControls();
-            if (!updating && !company) preset.SelectedItem = "カスタム";
+            if (!updating && !company) preset.SelectedItem = "自分で設定";
         }
         dpi.TextChanged += (_, _) => Custom(); quality.TextChanged += (_, _) => Custom(); compression.SelectionChanged += (_, _) => Custom();
         preset.SelectionChanged += (_, _) =>
         {
-            if (preset.SelectedItem is not string name || name == "カスタム") return;
+            if (preset.SelectedItem is not string name || name == "自分で設定") return;
             updating = true; var values = PdfSettings.ForPreset(name); dpi.Text = values.MaxImageDpi.ToString(); quality.Text = values.JpegQuality.ToString(); compression.SelectedIndex = values.JpegCompression ? 0 : 1;
             company = values.PrintCompany; bleed.Text = values.BleedMm.ToString(); marks.IsChecked = values.CropMarks; cmyk.IsChecked = values.ConvertToCmyk; black.IsChecked = values.PreserveBlack;
             if (company && profileData is null && values.ProfileData is not null)

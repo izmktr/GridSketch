@@ -14,14 +14,14 @@ public sealed class PdfSettings
     public int MaxImageDpi { get; set; } = 300;
     public bool JpegCompression { get; set; } = true;
     public int JpegQuality { get; set; } = 90;
-    public string Preset => PrintCompany ? "印刷会社用" : MaxImageDpi == 300 && JpegCompression && JpegQuality == 90 ? "印刷用"
-        : MaxImageDpi == 150 && JpegCompression && JpegQuality == 75 ? "軽量"
-        : MaxImageDpi == 0 && !JpegCompression ? "品質優先" : "カスタム";
+    public string Preset => PrintCompany ? "印刷所へ入稿" : MaxImageDpi == 300 && JpegCompression && JpegQuality == 90 ? "プリンターで印刷"
+        : MaxImageDpi == 150 && JpegCompression && JpegQuality == 75 ? "ファイルを小さくする"
+        : MaxImageDpi == 0 && !JpegCompression ? "画質を保って保存" : "自分で設定";
     public static PdfSettings ForPreset(string name) => name switch
     {
-        "印刷会社用" => CompanyPreset(),
-        "軽量" => new() { MaxImageDpi = 150, JpegQuality = 75 },
-        "品質優先" => new() { MaxImageDpi = 0, JpegCompression = false },
+        "印刷所へ入稿" or "印刷会社用" => CompanyPreset(),
+        "ファイルを小さくする" or "軽量" => new() { MaxImageDpi = 150, JpegQuality = 75 },
+        "画質を保って保存" or "品質優先" => new() { MaxImageDpi = 0, JpegCompression = false },
         _ => new()
     };
     private static PdfSettings CompanyPreset()

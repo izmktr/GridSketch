@@ -6,13 +6,13 @@ internal static class PrintCompanyChecks
 {
     public static void Run(string directory)
     {
-        var settings = PdfSettings.ForPreset("印刷会社用");
+        var settings = PdfSettings.ForPreset("印刷所へ入稿");
         if (!settings.PrintCompany || !settings.ConvertToCmyk || settings.BleedMm != 3 || settings.CropMarks || settings.JpegCompression)
             throw new Exception("Print company preset failed");
         var doc = new SceneDocument { PdfExport = settings };
         doc.Canvas.AutoSize = false; doc.Canvas.CanvasUnit = "mm"; doc.Canvas.Width = 148; doc.Canvas.Height = 105; doc.Canvas.Dpi = 96;
         doc.Canvas.Background = "#FFF6DC";
-        doc.Canvas.Children.Add(new SceneObject { Kind = ObjectKind.Text, X = 24, Y = 24, Text = "印刷会社用 PDF", Color = "#000000", FontSize = 28 });
+        doc.Canvas.Children.Add(new SceneObject { Kind = ObjectKind.Text, X = 24, Y = 24, Text = "印刷所へ入稿 PDF", Color = "#000000", FontSize = 28 });
         doc.Canvas.Children.Add(new SceneObject { Kind = ObjectKind.Shape, X = 24, Y = 90, Width = 200, Height = 80, Thickness = 0, FillColor = "#FF8800" });
         doc.Canvas.Children.Add(new SceneObject { Kind = ObjectKind.Shape, X = 150, Y = 130, Width = 180, Height = 80, Thickness = 0, FillColor = "#800066FF" });
         doc.Canvas.Children.Add(new SceneObject { Kind = ObjectKind.Shape, X = -20, Y = 290, Width = 650, Height = 160, Thickness = 0, FillColor = "#008888" });

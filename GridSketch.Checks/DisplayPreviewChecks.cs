@@ -15,7 +15,7 @@ internal static class DisplayPreviewChecks
         void Call(string method, params object[] args) => typeof(MainWindow).GetMethod(method, flags)!.Invoke(window, args);
         void Set(string field, object value) => typeof(MainWindow).GetField(field, flags)!.SetValue(window, value);
         var doc = new SceneDocument(); doc.Canvas.AutoSize = false; doc.Canvas.Width = 420; doc.Canvas.Height = 250;
-        doc.PdfExport = PdfSettings.ForPreset("印刷会社用");
+        doc.PdfExport = PdfSettings.ForPreset("印刷所へ入稿");
         foreach (var (color, x) in new[] { ("#FF0000", 20), ("#00FF00", 150), ("#0000FF", 280) })
             doc.Canvas.Children.Add(new SceneObject { Kind = ObjectKind.Shape, X = x, Y = 60, Width = 100, Height = 100, FillColor = color });
         Set("document", doc); Set("selectedId", doc.Canvas.Children[0].Id); Call("RefreshAll");

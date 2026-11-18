@@ -26,7 +26,7 @@ internal static class PdfChecks
         scene.Canvas.Children.Add(new SceneObject { Kind = ObjectKind.Shape, X = 570, Y = 390, Width = 100, Height = 100, FillColor = "#FF44AA" });
         var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(new SceneRenderer(scene).Export()));
         using (var output = File.Create(Path.Combine(directory, "pdf-reference.png"))) encoder.Save(output);
-        foreach (var (preset, name) in new[] { ("印刷用", "print"), ("軽量", "small"), ("品質優先", "quality") })
+        foreach (var (preset, name) in new[] { ("プリンターで印刷", "print"), ("ファイルを小さくする", "small"), ("画質を保って保存", "quality") })
         {
             scene.PdfExport = PdfSettings.ForPreset(preset); PdfExporter.Save(scene, Path.Combine(directory, $"pdf-{name}.pdf"));
             if (SceneDocument.Restore(scene.Snapshot()).PdfExport.Preset != preset) throw new Exception("PDF settings round trip failed");
