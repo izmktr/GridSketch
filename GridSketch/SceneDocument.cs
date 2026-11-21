@@ -313,8 +313,8 @@ public sealed partial class SceneDocument
         double my = verticalMargin ?? margin, height = separateCellHeight ?? cellSize;
         if (!double.IsFinite(my) || my < 0 || my >= height / 2) throw new InvalidOperationException("上下のマス内余白はマス寸法の半分未満にしてください。");
         if (grid.Kind != ObjectKind.Grid) throw new InvalidOperationException("グリッドを選択してください。");
-        if (columns is < 1 or > 200 || rows is < 1 or > 200 || !double.IsFinite(cellSize) || cellSize < 12 || cellSize > 256 || !double.IsFinite(height) || height < 12 || height > 256 || !double.IsFinite(margin) || margin < 0 || margin >= cellSize / 2)
-            throw new InvalidOperationException("マス数は1～200、マス寸法は12～256、左右のマス内余白はマス寸法の半分未満にしてください。");
+        if (columns is < 1 or > 200 || rows is < 1 or > 200 || !double.IsFinite(cellSize) || cellSize < 12 || cellSize > 2048 || !double.IsFinite(height) || height < 12 || height > 2048 || !double.IsFinite(margin) || margin < 0 || margin >= cellSize / 2)
+            throw new InvalidOperationException("マス数は1～200、マス寸法は12～2048、左右のマス内余白はマス寸法の半分未満にしてください。");
         bool Outside(int c, int r) => c >= columns || r >= rows;
         foreach (var child in GridMembers(grid))
         {

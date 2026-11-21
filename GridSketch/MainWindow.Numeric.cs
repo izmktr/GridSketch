@@ -53,7 +53,11 @@ public partial class MainWindow
         };
         slider.ValueChanged += (_, _) =>
         {
-            if (synchronizing) return;
+            // Only reflect the slider back into the text box when the user is actually
+            // interacting with it. WPF can raise this event again later (e.g. once the
+            // control is measured/arranged) with a stale value, which would otherwise
+            // overwrite text the user already typed (such as truncating "400" to "40").
+            if (synchronizing || !(slider.IsMouseCaptureWithin || slider.IsKeyboardFocused)) return;
             synchronizing = true;
             int index = Enumerable.Range(0, ticks.Length).MinBy(i => Math.Abs(ticks[i] - slider.Value));
             slider.Value = ticks[index];
@@ -103,10 +107,10 @@ public partial class MainWindow
         });
 
         if (separate)
-            Pair("横幅", grid.CellSize, v => grid.CellSize = v, "縦幅", grid.CellHeight, v => grid.SeparateCellHeight = v);
+            Pair("横幅", grid.CellSize, v => grid.CellSize = v, "縦幅", grid.CellHeight, v => grid.SeparateCellHeight = v, maximum: 2048);
         else
         {
-            Properties.Children.Add(NumericEditor(label, grid.CellSize, out var size, 12, 256, showLabel: false));
+            Properties.Children.Add(NumericEditor(label, grid.CellSize, out var size, 12, 2048, showLabel: false));
             LiveText(size, () => grid.CellSize = double.Parse(size.Text, CultureInfo.CurrentCulture));
         }
     }
