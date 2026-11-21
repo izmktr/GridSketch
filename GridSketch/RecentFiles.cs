@@ -61,7 +61,16 @@ public sealed class RecentFiles
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(storagePath))!);
             File.WriteAllText(temporary, JsonSerializer.Serialize(entries));
-            File.Move(temporary, storagePath, true);
+            // Replacement can briefly be denied while another process inspects the
+            // old file. Retry only the atomic replacement, keeping the old history
+            // intact on permanent failure and bounding the total wait to 175ms.
+            for (int attempt = 0; ; attempt++)
+            {
+                try { File.Move(temporary, storagePath, true); break; }
+                catch (Exception ex) when (attempt < 3 && (ex is UnauthorizedAccessException
+                    || ex is IOException && (ex.HResult & 0xffff) is 5 or 32 or 33))
+                { System.Threading.Thread.Sleep(25 << attempt); }
+            }
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }

@@ -7,8 +7,15 @@ using GridSketch;
 internal static class Program
 {
     [STAThread]
-    static void Main()
+    static void Main(string[] args)
     {
+        if (args.SequenceEqual(new[] { "--grid-size-limit" }))
+        {
+            var app = new App(); var window = new MainWindow(); window.Show(); window.UpdateLayout();
+            try { GridSizeLimitChecks.Run(window, Path.GetTempPath()); }
+            finally { window.Close(); }
+            return;
+        }
         var temp = Path.Combine(Path.GetTempPath(), "GridSketch-check-" + Guid.NewGuid() + ".gridsketch");
         try
         {
@@ -82,6 +89,7 @@ internal static class Program
             File.WriteAllText(temp, "{\"Version\":1,\"Columns\":3,\"Rows\":4}");
             var legacy = Document.Load(temp);
             Check(legacy.Version == 2 && legacy.Walls.Count == 0 && legacy.Columns == 3, "Original projects migrate without walls");
+            RecentFileChecks.Run(Path.GetDirectoryName(temp)!);
             var historyPath = temp + ".history.json";
             try
             {
@@ -124,6 +132,7 @@ internal static class Program
             ShortcutFocusChecks.Run(window);
             CanvasChecks.Run(window, Path.GetDirectoryName(temp)!);
             PropertyChecks.Run(window, Path.GetDirectoryName(temp)!);
+            GridSizeLimitChecks.Run(window, Path.GetDirectoryName(temp)!);
             ColorPickerChecks.Run(window, Path.GetDirectoryName(temp)!);
             PdfChecks.Run(Path.GetDirectoryName(temp)!);
             PrintExportSettingsChecks.Run(window, Path.GetDirectoryName(temp)!);

@@ -42,6 +42,8 @@ internal static class PropertyChecks
         if (Math.Abs(slider.Value - Math.Log2(72.25)) > 1e-10 || double.Parse(width.Text) != 72.25) throw new Exception("Precise numeric input did not update log slider");
         width.Text = "-";
         if (width.Text != "-") throw new Exception("Intermediate numeric input lost");
+        window.Activate(); slider.BringIntoView(); window.UpdateLayout();
+        if (!slider.Focus()) throw new Exception("Slider could not receive focus for the interaction check");
         slider.Value = Math.Log2(95);
         if (double.Parse(width.Text) != 96 || shape.Width != 96) throw new Exception("Log slider snapping or deferred apply failed");
         foreach (double number in new[] { 12d, 16, 20, 24, 32, 40, 48, 64, 80, 96, 128 })
@@ -56,6 +58,8 @@ internal static class PropertyChecks
         if (double.Parse(width.Text) != 20) throw new Exception("Keyboard did not return to previous preferred size");
         var stroke = Find<TextBox>(panel, "線の太さ");
         var strokeSlider = Find<Slider>(panel, "線の太さ スライダー");
+        strokeSlider.BringIntoView(); window.UpdateLayout();
+        if (!strokeSlider.Focus()) throw new Exception("Stroke slider could not receive focus");
         foreach (double number in new[] { 0d, 0.25, 0.5, 0.75, 1, 1.5, 2.5, 64 })
         {
             strokeSlider.Value = Math.Log2(number + 0.25);

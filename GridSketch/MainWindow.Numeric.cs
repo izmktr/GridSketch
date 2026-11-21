@@ -107,10 +107,10 @@ public partial class MainWindow
         });
 
         if (separate)
-            Pair("横幅", grid.CellSize, v => grid.CellSize = v, "縦幅", grid.CellHeight, v => grid.SeparateCellHeight = v, maximum: 2048);
+            Pair("横幅", grid.CellSize, v => grid.CellSize = v, "縦幅", grid.CellHeight, v => grid.SeparateCellHeight = v, maximum: 256);
         else
         {
-            Properties.Children.Add(NumericEditor(label, grid.CellSize, out var size, 12, 2048, showLabel: false));
+            Properties.Children.Add(NumericEditor(label, grid.CellSize, out var size, 12, 256, showLabel: false));
             LiveText(size, () => grid.CellSize = double.Parse(size.Text, CultureInfo.CurrentCulture));
         }
     }

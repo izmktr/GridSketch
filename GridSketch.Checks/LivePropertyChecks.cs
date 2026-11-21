@@ -39,6 +39,8 @@ internal static class LivePropertyChecks
         if (Current().Find(shape.Id)!.Width != 250) throw new Exception("Escape did not cancel the field");
         panel = (StackPanel)window.FindName("Properties");
         var slider = PropertyChecks.Find<Slider>(panel, "幅（px） スライダー");
+        window.Activate(); slider.BringIntoView(); window.UpdateLayout();
+        if (!slider.Focus()) throw new Exception("Slider could not receive focus for the simulated gesture");
         slider.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.PreviewMouseLeftButtonDownEvent });
         slider.Value = Math.Log2(48); slider.Value = Math.Log2(96);
         slider.RaiseEvent(new DragCompletedEventArgs(0, 0, false) { RoutedEvent = Thumb.DragCompletedEvent });

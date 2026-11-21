@@ -57,8 +57,8 @@ public sealed class Document
     public void Validate()
     {
         if (Version != 2) throw new InvalidDataException("未対応のプロジェクト形式です。");
-        if (Columns is < 1 or > 200 || Rows is < 1 or > 200 || !double.IsFinite(CellSize) || CellSize < 12 || CellSize > 256)
-            throw new InvalidDataException("列数・行数は1～200、マスの大きさは12～256pxで指定してください。");
+        if (Columns is < 1 or > 200 || Rows is < 1 or > 200 || !double.IsFinite(CellSize) || CellSize < 12 || CellSize > 2048)
+            throw new InvalidDataException("列数・行数は1～200、マスの大きさは12～2048pxで指定してください。");
         if (!double.IsFinite(Margin) || Margin < 0 || Margin >= CellSize / 2)
             throw new InvalidDataException("余白は0以上、マスの大きさの半分未満で指定してください。");
         if (Strokes is null || Strokes.Length != 4) throw new InvalidDataException("罫線設定が不正です。");
