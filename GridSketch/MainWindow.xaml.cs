@@ -416,11 +416,12 @@ public partial class MainWindow : Window
     private void AddClick(object sender, RoutedEventArgs e) => Try(() =>
     {
         if (sender is not MenuItem { Tag: string tag }) return;
+        string? gridPreset = tag.StartsWith("GridPreset:", StringComparison.Ordinal) ? tag["GridPreset:".Length..] : null;
         bool independent = tag == "IndependentGrid", centerBorder = tag == "CenterBorder", frame = tag == "Frame";
-        if (!Enum.TryParse<ObjectKind>(independent ? "Grid" : centerBorder ? "Border" : frame ? "Group" : tag, out var kind)) return;
+        if (!Enum.TryParse<ObjectKind>(independent || gridPreset is not null ? "Grid" : centerBorder ? "Border" : frame ? "Group" : tag, out var kind)) return;
         if (kind == ObjectKind.Grid)
         {
-            var grid = GridDialog(false, independent ? "独立マス" : "基本の方眼紙"); if (grid is null) return;
+            var grid = GridDialog(false, gridPreset ?? (independent ? "独立マス" : "空のグリッド")); if (grid is null) return;
             Change(() => { var (parent, index) = AddPlacement(false); RequireEditable(parent); InsertAddedObject(parent, index, grid); }); return;
         }
         byte[]? image = kind == ObjectKind.Image ? ReadImage() : null; if (kind == ObjectKind.Image && image is null) return;
@@ -450,21 +451,27 @@ public partial class MainWindow : Window
     private void ReplaceImage(SceneObject node) { RequireEditable(node); var data = ReadImage(); if (data is not null) Change(() => node.ImageData = data); }
     private SceneObject? GridDialog(bool isNew, string initialPreset = "基本の方眼紙")
     {
-        var dialog = new Window { Owner = this, Title = isNew ? "新規キャンバスとグリッド" : "グリッドを追加", Width = 390, Height = isNew ? 760 : 540, ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        var dialog = new Window { Owner = this, Title = isNew ? "新規キャンバスとグリッド" : initialPreset == "空のグリッド" ? "グリッドを追加" : initialPreset + "を追加", Width = 390, Height = isNew ? 760 : 540, ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var panel = new StackPanel { Margin = new Thickness(20) }; dialog.Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         TextBox Field(string title, string value) { panel.Children.Add(new TextBlock { Text = title }); var box = new TextBox { Text = value }; panel.Children.Add(box); return box; }
         var canvasDraft = new SceneObject { Kind = ObjectKind.Canvas, Name = "キャンバス", Width = 800, Height = 600 };
         Action? applyCanvas = isNew ? CanvasSettings(panel, canvasDraft, new Rect(0, 0, 800, 600)) : null;
-        panel.Children.Add(new TextBlock { Text = "プリセット" });
+        if (isNew) panel.Children.Add(new TextBlock { Text = "プリセット" });
         var options = new List<string> { "基本の方眼紙", "クロスワード", "将棋盤", "空のグリッド", "独立マス" }; if (isNew) options.Add("キャンバスのみ");
-        var preset = new ComboBox { ItemsSource = options, SelectedItem = initialPreset }; panel.Children.Add(preset);
-        var cols = Field("列数", "16"); var rows = Field("行数", "12"); var size = Field("マスの大きさ（px）", "48");
+        var preset = new ComboBox { ItemsSource = options, SelectedItem = initialPreset }; if (isNew) panel.Children.Add(preset);
+        var cols = Field("列数", initialPreset == "将棋盤" ? "9" : "16"); var rows = Field("行数", initialPreset == "将棋盤" ? "9" : "12"); var size = Field("マスの大きさ（px）", "48");
         preset.SelectionChanged += (_, _) => { if (preset.SelectedIndex == 2) cols.Text = rows.Text = "9"; };
         var button = new Button { Content = "作成" }; panel.Children.Add(button); SceneObject? result = null;
         button.Click += (_, _) => Try(() =>
         {
             var test = new SceneDocument();
-            if (preset.Text != "キャンバスのみ") test.Canvas.Children.Add(SceneDocument.CreateGrid(preset.Text, int.Parse(cols.Text), int.Parse(rows.Text), double.Parse(size.Text)));
+            var chosenPreset = isNew ? (string)preset.SelectedItem : initialPreset;
+            if (chosenPreset != "キャンバスのみ")
+            {
+                var grid = SceneDocument.CreateGrid(chosenPreset, int.Parse(cols.Text), int.Parse(rows.Text), double.Parse(size.Text));
+                if (!isNew && chosenPreset == "空のグリッド") grid.Name = "グリッド";
+                test.Canvas.Children.Add(grid);
+            }
             if (isNew)
             {
                 applyCanvas!(); canvasDraft.Children = test.Canvas.Children; test.Canvas = canvasDraft;

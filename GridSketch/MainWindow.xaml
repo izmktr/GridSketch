@@ -80,8 +80,13 @@
     <MenuItem Header="表示確認…" Click="DisplayPreviewClick"/>
    </MenuItem>
    <MenuItem x:Name="AddDocumentMenu" Header="追加(_A)">
-    <MenuItem Header="グリッド（方眼紙）…" Tag="Grid" Click="AddClick"/>
-    <MenuItem Header="グリッド（独立マス）…" Tag="IndependentGrid" Click="AddClick"/>
+    <MenuItem Header="グリッド…" Tag="Grid" Click="AddClick"/>
+    <MenuItem Header="プリセット">
+     <MenuItem Header="方眼紙…" Tag="GridPreset:基本の方眼紙" Click="AddClick"/>
+     <MenuItem Header="独立マス…" Tag="GridPreset:独立マス" Click="AddClick"/>
+     <MenuItem Header="クロスワード…" Tag="GridPreset:クロスワード" Click="AddClick"/>
+     <MenuItem Header="将棋盤…" Tag="GridPreset:将棋盤" Click="AddClick"/>
+    </MenuItem>
     <MenuItem Header="グループ" Tag="Group" Click="AddClick"/>
     <MenuItem Header="フレーム" Tag="Frame" Click="AddClick"/>
     <Separator/>

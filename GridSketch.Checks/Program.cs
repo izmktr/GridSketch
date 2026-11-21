@@ -121,6 +121,7 @@ internal static class Program
                 .SetValue(window, new PropertySectionState(Path.Combine(Path.GetDirectoryName(temp)!, Guid.NewGuid() + "-sections.json")));
             Check(window.IsVisible && window.ActualWidth > 0, "WPF window initialization and layout");
             StartScreenChecks.Run(window, Path.GetDirectoryName(temp)!);
+            AddGridMenuChecks.Run(window);
             WindowChecks.Run(window, Path.GetDirectoryName(temp)!);
             LivePropertyChecks.Run(window);
             UndoMergeChecks.Run(window);
