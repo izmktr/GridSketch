@@ -7,7 +7,7 @@ public sealed partial class SceneDocument
 {
     public Point LineStart(SceneObject line)
         => UsesGridCoordinates(line) && CoordinateGrid(Parent(line)) is { } grid
-            ? new((line.GridColumn!.Value - .5) * grid.CellSize, (line.GridRow!.Value - .5) * grid.CellHeight)
+            ? GridGeometry.For(grid).FromGrid(new(line.GridColumn!.Value, line.GridRow!.Value))
             : new(line.X, line.Y);
 
     public Point LinePoint(SceneObject line, LineHandle handle, bool displayUnits = true)
@@ -20,25 +20,26 @@ public sealed partial class SceneDocument
             _ => start
         };
         return displayUnits && UsesGridCoordinates(line) && CoordinateGrid(Parent(line)) is { } grid
-            ? new(point.X / grid.CellSize + .5, point.Y / grid.CellHeight + .5) : point;
+            ? GridGeometry.For(grid).ToGrid(point) : point;
     }
     private void SetLineStart(SceneObject line, Point start)
     {
         line.X = start.X; line.Y = start.Y;
         line.GridColumn = line.GridRow = null;
         line.LineCellWidth = line.LineCellHeight = 0;
+        line.LineColumnWidths = line.LineRowHeights = null;
         if (CoordinateGrid(Parent(line)) is { } grid)
         {
-            line.GridColumn = start.X / grid.CellSize + .5;
-            line.GridRow = start.Y / grid.CellHeight + .5;
+            var coordinate = GridGeometry.For(grid).ToGrid(start);
+            line.GridColumn = coordinate.X; line.GridRow = coordinate.Y;
             line.X = line.Y = 0;
-            line.LineCellWidth = grid.CellSize; line.LineCellHeight = grid.CellHeight;
+            RememberLineGrid(line, grid);
         }
     }
     public void SetLinePoint(SceneObject line, LineHandle handle, Point point, bool displayUnits = true)
     {
         if (displayUnits && UsesGridCoordinates(line) && CoordinateGrid(Parent(line)) is { } grid)
-            point = new((point.X - .5) * grid.CellSize, (point.Y - .5) * grid.CellHeight);
+            point = GridGeometry.For(grid).FromGrid(point);
         var start = LineStart(line);
         if (handle == LineHandle.Start)
         {

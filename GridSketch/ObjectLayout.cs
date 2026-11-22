@@ -60,20 +60,23 @@ public sealed partial class SceneDocument
             return new(outer, inner, "親フレーム自身の配置範囲（拡縮前）");
         }
         if (parent.IsStateSelector && GridFor(parent) is { } cells)
-            return CellRegions(cells, new(0, 0), "マス切り替えから渡される1マスの範囲");
+            {
+                if (TemplateRegionOverride is { } template) return new(template, new Rect(template.X+cells.Margin,template.Y+cells.MarginY,Math.Max(0,template.Width-2*cells.Margin),Math.Max(0,template.Height-2*cells.MarginY)), "配置先のマスの範囲");
+                return CellRegions(cells, new(0, 0), "マス切り替えから渡される1マスの範囲");
+            }
         if (parent.Kind == ObjectKind.Grid)
         {
             if (UsesGridCoordinates(node))
             {
-                double x = (node.GridColumn!.Value - 1) * parent.CellSize;
-                double y = (node.GridRow!.Value - 1) * parent.CellHeight;
-                return new(new Rect(x, y, parent.CellSize, parent.CellHeight),
-                    new Rect(x + parent.Margin, y + parent.MarginY, parent.CellSize - parent.Margin * 2, parent.CellHeight - parent.MarginY * 2),
-                    "マス座標で指定した1マスの範囲");
+                var geometry=GridGeometry.For(parent); var position=new Point(node.GridColumn!.Value,node.GridRow!.Value);
+                var center=geometry.FromGrid(position);
+                double width=geometry.Horizontal.Size((int)Math.Floor(position.X-.5)), height=geometry.Vertical.Size((int)Math.Floor(position.Y-.5));
+                double x=center.X-width/2, y=center.Y-height/2;
+                return new(new Rect(x,y,width,height),new Rect(x+parent.Margin,y+parent.MarginY,width-2*parent.Margin,height-2*parent.MarginY),"マス座標で指定した1マスの範囲");
             }
             if (node.IsGridContent)
                 return CellRegions(parent, node.Kind == ObjectKind.Image ? new(node.Column, node.Row) : new(0, 0), "対象マスごとに渡される範囲（表示は1マス分）");
-            return new(new Rect(0, 0, parent.Columns * parent.CellSize, parent.Rows * parent.CellHeight), null,
+            return new(new Rect(0, 0, GridGeometry.For(parent).Width, GridGeometry.For(parent).Height), null,
                 "自由配置用のグリッド全体。マスごとの配置はマス切り替えを使用します。");
         }
         return new(null, null, "親は配置範囲を持ちません。");
@@ -95,7 +98,7 @@ public sealed partial class SceneDocument
 
     public static Rect OwnLayoutRect(SceneObject node)
     {
-        if (node.Kind == ObjectKind.Grid) return new(0, 0, node.Columns * node.CellSize, node.Rows * node.CellHeight);
+        if (node.Kind == ObjectKind.Grid) return new(0, 0, GridGeometry.For(node).Width, GridGeometry.For(node).Height);
         if (node.Kind == ObjectKind.Text)
         {
             var bounds = SceneRenderer.StyledText(node, node.Text, node.Font, node.FontSize).Bounds;

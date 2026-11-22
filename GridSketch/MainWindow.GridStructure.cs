@@ -13,8 +13,8 @@ public partial class MainWindow
         var grid = document.GridFor(Selected);
         if (grid is null || !document.Editable(grid)) return;
         var point = Surface.ToLocal(grid, e.GetPosition(Surface));
-        int column = (int)Math.Floor(point.X / grid.CellSize);
-        int row = (int)Math.Floor(point.Y / grid.CellHeight);
+        int column = (int)Math.Floor(GridGeometry.For(grid).Horizontal.Coordinate(point.X));
+        int row = (int)Math.Floor(GridGeometry.For(grid).Vertical.Coordinate(point.Y));
         if (column < 0 || row < 0 || column >= grid.Columns || row >= grid.Rows) return;
         CommitPropertyEdit();
         var first = Surface.ActiveCell ?? new CellPosition(column, row);
@@ -37,8 +37,8 @@ public partial class MainWindow
             item.MouseEnter += (_, _) =>
             {
                 Surface.GridStructurePreview = delete
-                    ? (grid, rows ? new Rect(0, top * grid.CellHeight, grid.Columns * grid.CellSize, count * grid.CellHeight)
-                        : new Rect(left * grid.CellSize, 0, count * grid.CellSize, grid.Rows * grid.CellHeight))
+                    ? (grid, rows ? GridGeometry.For(grid).Range(0,top,grid.Columns,count)
+                        : GridGeometry.For(grid).Range(left,0,count,grid.Rows))
                     : null;
                 Surface.InvalidateVisual();
             };

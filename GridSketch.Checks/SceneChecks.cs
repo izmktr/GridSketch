@@ -66,8 +66,11 @@ internal static class SceneChecks
         fill.FilledCells.Add(new(3, 1)); fill.Visible = false;
         Check(scene.PlanText(text, 3, 0, "天地", true).Count == 2, "Filled cells accept text even when hidden");
         bool rejected;
-        rejected = false; try { scene.PlanText(text, 4, 0, "二字", false); } catch (InvalidOperationException) { rejected = true; }
-        Check(rejected, "Out-of-bounds bulk placement rejected");
+        Check(scene.PlanText(text, grid.Columns-1, 0, "二字", false).Single().Text == "二", "Horizontal overflow accepts the fitting prefix");
+        Check(scene.PlanText(text, 0, grid.Rows-2, "天地人", true).Select(g=>g.Text).SequenceEqual(new[]{"天","地"}), "Vertical overflow accepts the fitting prefix");
+        Check(scene.PlanText(text, grid.Columns-1, 0, "👩‍💻次", false).Single().Text == "👩‍💻", "Overflow never splits a grapheme");
+        rejected = false; try { scene.PlanText(text, grid.Columns, 0, "二字", false); } catch (InvalidOperationException) { rejected = true; }
+        Check(rejected, "Out-of-bounds starting cell rejected");
         Check(scene.PlanText(text, 0, 1, "か\u3099", false).Count == 1, "Combining character treated as one grid glyph");
         var outer = grid.Children[0]; Check(SceneDocument.BorderEdges(outer, grid).Count() == 18, "Outer border preset edge count");
         grid.Columns = 6; Check(SceneDocument.BorderEdges(outer, grid).Count() == 20, "Preset follows resized grid");

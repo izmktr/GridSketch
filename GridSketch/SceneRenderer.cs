@@ -59,27 +59,35 @@ public sealed class SceneRenderer
             switch (node.Kind)
             {
                 case ObjectKind.EdgeSelection when grid is not null:
-                    var edgeTemplates = node.Children.Where(c => c.Visible).ToDictionary(c => c.Id, c => ObjectTemplate(c));
+                    var edgeTemplates = new Dictionary<(string,double,double),DrawingGroup>();
                     foreach (var placement in node.StateEdges)
                     {
                         var assigned = node.States.Find(s => s.Id == placement.StateId)?.ObjectId;
-                        if (assigned is null || !edgeTemplates.TryGetValue(assigned, out var picture)) continue;
-                        var child = node.Children.Single(c => c.Id == assigned);
+                        var child = node.Children.Find(c => c.Id == assigned && c.Visible);
+                        if(child is null) continue;
                         var center = SceneDocument.EdgeCenter(grid, placement.Edge);
                         dc.PushTransform(new TranslateTransform(center.X, center.Y));
                         double angle = placement.Edge.Vertical ? child.VerticalRotation switch { "右90°" => 90, "左90°" => -90, _ => 0 } : 0;
+                        var cellSize=GridGeometry.For(grid).Cell(placement.Edge.Column,placement.Edge.Row).Size;
+                        if(angle!=0) cellSize=new Size(cellSize.Height,cellSize.Width);
+                        var key=(child.Id,cellSize.Width,cellSize.Height);
+                        if(!edgeTemplates.TryGetValue(key,out var picture)) edgeTemplates[key]=picture=ObjectTemplate(child,new Rect(cellSize));
                         dc.PushTransform(new RotateTransform(angle));
-                        dc.PushTransform(new TranslateTransform(-grid.CellSize / 2, -grid.CellHeight / 2));
-                        dc.PushClip(new RectangleGeometry(new Rect(0, 0, grid.CellSize, grid.CellHeight)));
+                        dc.PushTransform(new TranslateTransform(-cellSize.Width/2,-cellSize.Height/2));
+                        dc.PushClip(new RectangleGeometry(new Rect(cellSize)));
                         dc.DrawDrawing(picture); dc.Pop(); dc.Pop(); dc.Pop(); dc.Pop();
                     }
                     break;
                 case ObjectKind.CellSelection when grid is not null:
-                    var templates = node.Children.Where(c => c.Visible).ToDictionary(c => c.Id, c => node.UseObjectLayout ? ObjectTemplate(c) : node.UseCellLayout ? CellTemplate(c, grid) : Template(c));
+                    var templates = new Dictionary<(string,double,double),DrawingGroup>();
                     var states = node.States.ToDictionary(s => s.Id);
                     foreach (var cell in node.StateCells)
                     {
-                        if (!states.TryGetValue(cell.StateId, out var state) || state.ObjectId is null || !templates.TryGetValue(state.ObjectId, out var template)) continue;
+                        if (!states.TryGetValue(cell.StateId, out var state) || state.ObjectId is null) continue;
+                        var child=node.Children.Find(c=>c.Id==state.ObjectId && c.Visible); if(child is null) continue;
+                        var slot=new Rect(GridGeometry.For(grid).Cell(cell.Column,cell.Row).Size);
+                        var key=(child.Id,slot.Width,slot.Height);
+                        if(!templates.TryGetValue(key,out var template)) templates[key]=template=node.UseObjectLayout?ObjectTemplate(child,slot):node.UseCellLayout?CellTemplate(child,grid,slot):Template(child);
                         if (node.UseCellLayout || node.UseObjectLayout || node.Children.Any(c => c.Id == state.ObjectId && c.Kind == ObjectKind.Line && c.PointLine))
                         {
                             var fullCell = SceneDocument.CellRect(grid, new(cell.Column, cell.Row), false);
@@ -182,7 +190,7 @@ public sealed class SceneRenderer
         if (node.Kind == ObjectKind.Grid)
         {
             // Reserve the full grid and configured stroke overhang even when individual edges are empty.
-            var reservation = new Rect(0, 0, node.Columns * node.CellSize, node.Rows * node.CellHeight);
+            var reservation = new Rect(0, 0, GridGeometry.For(node).Width, GridGeometry.For(node).Height);
             var overhang = SceneDocument.GridMembers(node).Where(c => Document.Shown(c) && c.Kind == ObjectKind.Border).Select(c => c.Thickness / 2).DefaultIfEmpty(0).Max();
             reservation.Inflate(overhang, overhang); localBounds.Union(reservation);
         }
@@ -216,10 +224,12 @@ public sealed class SceneRenderer
         }
         return Walk(Document.Canvas);
     }
-    public DrawingGroup ObjectTemplate(SceneObject node)
+    public DrawingGroup ObjectTemplate(SceneObject node, Rect? region = null)
     {
         var drawing = new DrawingGroup();
-        using (var dc = drawing.Open()) DrawNode(dc, node, null, false);
+        var previous=Document.TemplateRegionOverride;
+        try { Document.TemplateRegionOverride=region; using (var dc = drawing.Open()) DrawNode(dc, node, null, false); }
+        finally { Document.TemplateRegionOverride=previous; }
         return drawing;
     }
     public DrawingGroup Template(SceneObject node)
@@ -228,7 +238,7 @@ public sealed class SceneRenderer
         using (var dc = drawing.Open()) DrawNode(dc, node, null, false, false);
         return drawing;
     }
-    public DrawingGroup CellTemplate(SceneObject node, SceneObject grid)
+    public DrawingGroup CellTemplate(SceneObject node, SceneObject grid, Rect? slot = null)
     {
         var result = new DrawingGroup();
         using var dc = result.Open();
@@ -238,14 +248,15 @@ public sealed class SceneRenderer
         {
             // Groups pass both regions through unchanged. Sibling bounds never determine scale.
             dc.PushTransform(LocalTransform(node));
-            foreach (var child in node.Children.AsEnumerable().Reverse()) dc.DrawDrawing(CellTemplate(child, grid));
+            foreach (var child in node.Children.AsEnumerable().Reverse()) dc.DrawDrawing(CellTemplate(child, grid, slot));
             dc.Pop();
             return result;
         }
         var drawing = Template(node);
         var bounds = drawing.Bounds;
         if (bounds.IsEmpty || bounds.Width <= 0 || bounds.Height <= 0) return result;
-        var region = SceneDocument.CellRect(grid, new(0, 0), node.TemplateRegion == "余白の内側");
+        var region = slot ?? SceneDocument.CellRect(grid, new(0, 0), false);
+        if(node.TemplateRegion == "余白の内側") region.Inflate(-grid.Margin,-grid.MarginY);
         double sx = 1, sy = 1;
         if (node.TemplateSizing == "収める") sx = sy = Math.Min(region.Width / bounds.Width, region.Height / bounds.Height);
         else if (node.TemplateSizing == "親いっぱい") { sx = region.Width / bounds.Width; sy = region.Height / bounds.Height; }
@@ -263,15 +274,15 @@ public sealed class SceneRenderer
     private static BitmapSource DocumentImage(byte[] bytes) => GridSketch.Document.DecodeImage(bytes);
     private static void DrawBorders(DrawingContext dc, SceneObject node, SceneObject grid, Pen pen)
     {
-        double width = grid.CellSize, height = grid.CellHeight;
+        var metrics = GridGeometry.For(grid);
         double offset = node.ConnectCellCenters ? 0.5 : 0;
-        dc.PushTransform(new TranslateTransform(offset * width, offset * height));
+        dc.PushTransform(Transform.Identity);
         var translucent = pen.Brush is SolidColorBrush brush && (brush.Color.A < 255 || brush.Opacity < 1);
         var coverage = translucent ? new GeometryGroup { FillRule = FillRule.Nonzero } : null;
         void Run(bool vertical, int axis, int start, int end)
         {
-            var from = vertical ? new Point(axis * width, start * height) : new Point(start * width, axis * height);
-            var to = vertical ? new Point(axis * width, end * height) : new Point(end * width, axis * height);
+            var from = vertical ? metrics.At(axis + offset, start + offset) : metrics.At(start + offset, axis + offset);
+            var to = vertical ? metrics.At(axis + offset, end + offset) : metrics.At(end + offset, axis + offset);
             if (coverage is null) dc.DrawLine(pen, from, to);
             else coverage.Children.Add(new LineGeometry(from, to).GetWidenedPathGeometry(pen, 0.02, ToleranceType.Absolute));
         }
@@ -283,15 +294,15 @@ public sealed class SceneRenderer
             {
                 var a = first.Start;
                 var b = last.End;
-                var from = new Point(a.X * width, a.Y * height);
-                var to = new Point(b.X * width, b.Y * height);
+                var from = metrics.At(a.X + offset, a.Y + offset);
+                var to = metrics.At(b.X + offset, b.Y + offset);
                 if (coverage is null) dc.DrawLine(pen, from, to);
                 else coverage.Children.Add(new LineGeometry(from, to).GetWidenedPathGeometry(pen, 0.02, ToleranceType.Absolute));
             }
             var first = ordered[0]; var last = first;
             foreach (var edge in ordered.Skip(1))
             {
-                if (!node.JoinSegments || edge.Column != last.Column + 1) { DrawDiagonal(first, last); first = edge; }
+                if (!node.JoinSegments || grid.ColumnWidths.Count > 0 || grid.RowHeights.Count > 0 || edge.Column != last.Column + 1) { DrawDiagonal(first, last); first = edge; }
                 last = edge;
             }
             DrawDiagonal(first, last);
@@ -357,8 +368,8 @@ public sealed class SceneRenderer
         {
             var available = SceneDocument.CellRect(grid, new(node.Column, node.Row), true);
             var ratio = Math.Min(1, Math.Min(available.Width / bitmap.PixelWidth, available.Height / bitmap.PixelHeight));
-            return new Rect(node.Column * grid.CellSize + (grid.CellSize - bitmap.PixelWidth * ratio) / 2,
-                node.Row * grid.CellHeight + (grid.CellHeight - bitmap.PixelHeight * ratio) / 2, bitmap.PixelWidth * ratio, bitmap.PixelHeight * ratio);
+            return new Rect(available.X + (available.Width - bitmap.PixelWidth * ratio) / 2,
+                available.Y + (available.Height - bitmap.PixelHeight * ratio) / 2, bitmap.PixelWidth * ratio, bitmap.PixelHeight * ratio);
         }
         return new Rect(0, 0, node.Width, node.Height);
     }
@@ -429,7 +440,7 @@ public sealed partial class SceneSurface : FrameworkElement
         Selected is { IsGridContent: true } node && Renderer!.Document.GridFor(node) == grid ? node : grid, surfacePoint);
     public CellPosition? CellAt(SceneObject grid, Point surfacePoint)
     {
-        var p = EditLocal(grid, surfacePoint); int c = (int)Math.Floor(p.X / grid.CellSize), r = (int)Math.Floor(p.Y / grid.CellHeight);
+        var p = GridGeometry.For(grid).Normalize(EditLocal(grid, surfacePoint)); int c = (int)Math.Floor(p.X), r = (int)Math.Floor(p.Y);
         return c >= 0 && r >= 0 && c < grid.Columns && r < grid.Rows ? new(c, r) : null;
     }
     public GridEdge? EdgeAt(SceneObject grid, Point surfacePoint, double zoom)
@@ -438,14 +449,14 @@ public sealed partial class SceneSurface : FrameworkElement
         var (columns, rows) = SceneDocument.BorderDimensions(border, grid);
         var p = EditLocal(grid, surfacePoint);
         if (border.ConnectCellCenters) return SceneDocument.CenterEdgeAt(border, grid, p, zoom);
-        double width = grid.CellSize, height = grid.CellHeight;
-        double toleranceX = Math.Min(width * 0.22, 7 / zoom), toleranceY = Math.Min(height * 0.22, 7 / zoom);
-        if (border.ConnectCellCenters) p.Offset(-width / 2, -height / 2);
-        if (p.X < -toleranceX || p.Y < -toleranceY || p.X > columns * width + toleranceX || p.Y > rows * height + toleranceY) return null;
-        int c = (int)Math.Round(p.X / width), r = (int)Math.Round(p.Y / height);
-        double dx = Math.Abs(p.X - c * width), dy = Math.Abs(p.Y - r * height);
-        var vertical = new GridEdge(c, Math.Clamp((int)Math.Floor(p.Y / height), 0, Math.Max(0, rows - 1)), true);
-        var horizontal = new GridEdge(Math.Clamp((int)Math.Floor(p.X / width), 0, Math.Max(0, columns - 1)), r, false);
+        var metrics = GridGeometry.For(grid); var logical = metrics.Normalize(p);
+        int c = (int)Math.Round(logical.X), r = (int)Math.Round(logical.Y);
+        double toleranceX = Math.Min(metrics.Horizontal.Size((int)Math.Floor(logical.X)) * .22, 7 / zoom);
+        double toleranceY = Math.Min(metrics.Vertical.Size((int)Math.Floor(logical.Y)) * .22, 7 / zoom);
+        if (p.X < -toleranceX || p.Y < -toleranceY || p.X > metrics.Width + toleranceX || p.Y > metrics.Height + toleranceY) return null;
+        double dx = Math.Abs(p.X - metrics.Horizontal.Pixel(c)), dy = Math.Abs(p.Y - metrics.Vertical.Pixel(r));
+        var vertical = new GridEdge(c, Math.Clamp((int)Math.Floor(logical.Y), 0, Math.Max(0, rows - 1)), true);
+        var horizontal = new GridEdge(Math.Clamp((int)Math.Floor(logical.X), 0, Math.Max(0, columns - 1)), r, false);
         bool v = vertical.IsInside(columns, rows) && dx <= toleranceX, h = horizontal.IsInside(columns, rows) && dy <= toleranceY;
         if (Selected is { Kind: ObjectKind.EdgeSelection } selector)
         { v &= SceneDocument.EdgeSelectable(selector, vertical); h &= SceneDocument.EdgeSelectable(selector, horizontal); }
@@ -474,6 +485,7 @@ public sealed partial class SceneSurface : FrameworkElement
         if (CleanPreview) { dc.Pop(); return; }
         dc.DrawRectangle(null, new Pen(Brushes.DimGray, 1), bounds);
         DrawGridGuides(dc);
+        DrawGridResizeHeaders(dc);
         if (Selected is { } selected && Renderer.Document.Shown(selected))
         {
             if (ShowSelectionBounds && Renderer.Bounds.TryGetValue(selected.Id, out var selectedBounds))
@@ -500,14 +512,15 @@ public sealed partial class SceneSurface : FrameworkElement
                 if (ActiveCell is { } cell)
                 {
                     var end = RangeEnd ?? cell;
-                    dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(25, 30, 100, 220)), new Pen(Brushes.DodgerBlue, 1), new Rect(Math.Min(cell.Column, end.Column) * grid.CellSize, Math.Min(cell.Row, end.Row) * grid.CellHeight, (Math.Abs(cell.Column - end.Column) + 1) * grid.CellSize, (Math.Abs(cell.Row - end.Row) + 1) * grid.CellHeight));
+                    dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(25, 30, 100, 220)), new Pen(Brushes.DodgerBlue, 1), GridGeometry.For(grid).Range(Math.Min(cell.Column, end.Column), Math.Min(cell.Row, end.Row), Math.Abs(cell.Column - end.Column) + 1, Math.Abs(cell.Row - end.Row) + 1));
                     if (selected.Kind == ObjectKind.GridText && end == cell)
                     {
-                        var p = new Point((cell.Column + 0.76) * grid.CellSize, (cell.Row + 0.76) * grid.CellHeight);
-                        var d = TextVertical ? new Vector(0, grid.CellHeight * 0.17) : new Vector(grid.CellSize * 0.17, 0);
+                        var cellBox = SceneDocument.CellRect(grid, cell, false);
+                        var p = GridGeometry.For(grid).At(cell.Column + .76, cell.Row + .76);
+                        var d = TextVertical ? new Vector(0, cellBox.Height * 0.17) : new Vector(cellBox.Width * 0.17, 0);
                         var side = new Vector(-d.Y, d.X) * 0.4;
                         var pen = new Pen(Brushes.DodgerBlue, 2);
-                        if (TextInCell) dc.DrawRectangle(null, pen, new Rect(p.X - grid.CellSize * 0.09, p.Y - grid.CellHeight * 0.09, grid.CellSize * 0.18, grid.CellHeight * 0.18));
+                        if (TextInCell) dc.DrawRectangle(null, pen, new Rect(p.X - cellBox.Width * 0.09, p.Y - cellBox.Height * 0.09, cellBox.Width * 0.18, cellBox.Height * 0.18));
                         else
                         {
                         dc.DrawLine(pen, p - d, p + d);
@@ -519,14 +532,14 @@ public sealed partial class SceneSurface : FrameworkElement
                 if (HoveredEdge is { } edge)
                 {
                     double offset = selected.ConnectCellCenters ? 0.5 : 0;
-                    var p = new Point((edge.Start.X + offset) * grid.CellSize, (edge.Start.Y + offset) * grid.CellHeight);
-                    dc.DrawLine(new Pen(Brushes.DodgerBlue, 3), p, new Point((edge.End.X + offset) * grid.CellSize, (edge.End.Y + offset) * grid.CellHeight));
+                    var p = GridGeometry.For(grid).At(edge.Start.X + offset, edge.Start.Y + offset);
+                    dc.DrawLine(new Pen(Brushes.DodgerBlue, 3), p, GridGeometry.For(grid).At(edge.End.X + offset, edge.End.Y + offset));
                 }
                 foreach (var glyph in Preview)
                 {
                     var rect = SceneDocument.CellRect(grid, new(glyph.Column, glyph.Row), false);
                     dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(100, 255, 220, 70)), new Pen(Brushes.DarkOrange, 1), rect);
-                    var text = new FormattedText(glyph.Text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(selected.Font), Math.Min(selected.FontSize, Math.Min(grid.CellSize, grid.CellHeight) * 0.7), Brushes.DarkOrange, 1);
+                    var text = new FormattedText(glyph.Text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(selected.Font), Math.Min(selected.FontSize, Math.Min(GridGeometry.For(grid).Horizontal.Size(glyph.Column), GridGeometry.For(grid).Vertical.Size(glyph.Row)) * 0.7), Brushes.DarkOrange, 1);
                     dc.DrawText(text, new Point(rect.X + (rect.Width - text.Width) / 2, rect.Y + (rect.Height - text.Height) / 2));
                 }
                 dc.Pop();

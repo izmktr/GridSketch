@@ -13,8 +13,8 @@ public sealed partial class SceneDocument
             foreach (var edge in node.Kind == ObjectKind.EdgeSelection ? node.StateEdges.Select(e => e.Edge) : BorderEdges(node, grid))
             {
                 double offset = node.ConnectCellCenters ? 0.5 : 0;
-                var start = new Point((edge.Start.X + offset) * grid.CellSize, (edge.Start.Y + offset) * grid.CellHeight);
-                var end = new Point((edge.End.X + offset) * grid.CellSize, (edge.End.Y + offset) * grid.CellHeight);
+                var start = GridGeometry.For(grid).At(edge.Start.X+offset,edge.Start.Y+offset);
+                var end = GridGeometry.For(grid).At(edge.End.X+offset,edge.End.Y+offset);
                 bounds.Union(new Rect(start, end));
             }
         return bounds;
@@ -25,9 +25,7 @@ public sealed partial class SceneDocument
 
     public void MoveCellContents(SceneObject node, SceneObject source, SceneObject grid, Vector delta)
     {
-        double width = grid.CellSize, height = grid.CellHeight;
-        int dx = (int)Math.Round((source.X + delta.X) / width, MidpointRounding.AwayFromZero);
-        int dy = (int)Math.Round((source.Y + delta.Y) / height, MidpointRounding.AwayFromZero);
+        var metric=GridGeometry.For(grid); int dx=0,dy=0;
         var bounds = GridContentExtent(source, grid);
         IEnumerable<CellPosition> cells = source.Kind switch
         {
@@ -39,8 +37,10 @@ public sealed partial class SceneDocument
         foreach (var cell in cells) bounds.Union(CellRect(grid, cell, false));
         if (!bounds.IsEmpty)
         {
-            dx = Math.Clamp(dx, (int)Math.Ceiling(-bounds.Left / width), (int)Math.Floor(grid.Columns - bounds.Right / width));
-            dy = Math.Clamp(dy, (int)Math.Ceiling(-bounds.Top / height), (int)Math.Floor(grid.Rows - bounds.Bottom / height));
+            var first=metric.Normalize(bounds.TopLeft);var last=metric.Normalize(bounds.BottomRight);
+            var moved=metric.Normalize(bounds.TopLeft+delta+new Vector(source.X,source.Y));
+            dx=Math.Clamp((int)Math.Round(moved.X-first.X,MidpointRounding.AwayFromZero),(int)Math.Ceiling(-first.X),(int)Math.Floor(grid.Columns-last.X));
+            dy=Math.Clamp((int)Math.Round(moved.Y-first.Y,MidpointRounding.AwayFromZero),(int)Math.Ceiling(-first.Y),(int)Math.Floor(grid.Rows-last.Y));
         }
         node.X = node.Y = 0;
         if (node.Kind == ObjectKind.Border)
@@ -75,8 +75,9 @@ public sealed partial class SceneDocument
         if (UsesGridCoordinates(node))
         {
             var grid = CoordinateGrid(Parent(node))!;
-            node.GridColumn = Math.Round((origin.X + delta.X / grid.CellSize) * 2, MidpointRounding.AwayFromZero) / 2;
-            node.GridRow = Math.Round((origin.Y + delta.Y / grid.CellHeight) * 2, MidpointRounding.AwayFromZero) / 2;
+            var coordinate=GridGeometry.For(grid).ToGrid(GridGeometry.For(grid).FromGrid(origin)+delta);
+            node.GridColumn = Math.Round(coordinate.X * 2, MidpointRounding.AwayFromZero) / 2;
+            node.GridRow = Math.Round(coordinate.Y * 2, MidpointRounding.AwayFromZero) / 2;
             node.X = node.Y = 0;
             return;
         }

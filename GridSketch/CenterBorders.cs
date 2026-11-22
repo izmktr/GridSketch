@@ -17,16 +17,16 @@ public sealed partial class SceneDocument
 
     public static GridEdge? CenterEdgeAt(SceneObject node, SceneObject grid, Point p, double zoom)
     {
-        p.Offset(-grid.CellSize / 2, -grid.CellHeight / 2);
-        int x = (int)Math.Floor(p.X / grid.CellSize), y = (int)Math.Floor(p.Y / grid.CellHeight);
+        var metrics=GridGeometry.For(grid); var normalized=metrics.Normalize(p)-new Vector(.5,.5);
+        int x = (int)Math.Floor(normalized.X), y = (int)Math.Floor(normalized.Y);
         GridEdge? best = null;
-        double distance = Math.Min(Math.Min(grid.CellSize, grid.CellHeight) * 0.22, 7 / zoom);
+        double distance = Math.Min(Math.Min(metrics.Horizontal.Size(x), metrics.Vertical.Size(y)) * 0.22, 7 / zoom);
         for (int c = x; c <= x + 1; c++) for (int r = y; r <= y + 1; r++)
             foreach (var edge in EdgesAtVertex(c, r))
             {
                 if (!BorderEdgeInside(node, grid, edge) || !BorderDirectionAllowed(node, edge)) continue;
-                var start = new Point(edge.Start.X * grid.CellSize, edge.Start.Y * grid.CellHeight);
-                var end = new Point(edge.End.X * grid.CellSize, edge.End.Y * grid.CellHeight);
+                var start = metrics.At(edge.Start.X+.5, edge.Start.Y+.5);
+                var end = metrics.At(edge.End.X+.5, edge.End.Y+.5);
                 var d = end - start;
                 var t = Math.Clamp(Vector.Multiply(p - start, d) / d.LengthSquared, 0, 1);
                 double next = (p - (start + d * t)).Length;

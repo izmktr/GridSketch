@@ -114,9 +114,9 @@ public static class RegionFrameDrawing
             foreach (var cell in cells)
             {
                 if (cells.Contains(new(cell.Column + 1, cell.Row)))
-                    Add(new((cell.Column + 1) * grid.CellSize, cell.Row * grid.CellHeight), new((cell.Column + 1) * grid.CellSize, (cell.Row + 1) * grid.CellHeight));
+                    Add(GridGeometry.For(grid).At(cell.Column+1,cell.Row), GridGeometry.For(grid).At(cell.Column+1,cell.Row+1));
                 if (cells.Contains(new(cell.Column, cell.Row + 1)))
-                    Add(new(cell.Column * grid.CellSize, (cell.Row + 1) * grid.CellHeight), new((cell.Column + 1) * grid.CellSize, (cell.Row + 1) * grid.CellHeight));
+                    Add(GridGeometry.For(grid).At(cell.Column,cell.Row+1), GridGeometry.For(grid).At(cell.Column+1,cell.Row+1));
             }
             void Add(Point first, Point second) => inside.Children.Add(new LineGeometry(first, second)
                 .GetWidenedPathGeometry(Stroke(frame.RegionInnerThickness, frame.RegionInnerStyle), 0.02, ToleranceType.Absolute));

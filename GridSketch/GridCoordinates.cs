@@ -39,13 +39,11 @@ public sealed partial class SceneDocument
                 if (!UsesGridCoordinates(node)) SetLineStart(node, new(node.X, node.Y));
                 else
                 {
-                    if (node.LineCellWidth > 0 && node.LineCellHeight > 0)
-                        ScaleLinePoints(node, lineGrid.CellSize / node.LineCellWidth, lineGrid.CellHeight / node.LineCellHeight);
-                    node.LineCellWidth = lineGrid.CellSize; node.LineCellHeight = lineGrid.CellHeight;
+                    RemapLineGrid(node, lineGrid);
                 }
             }
             else if (node.GridColumn.HasValue && node.LineCellWidth > 0 && node.LineCellHeight > 0)
-                SetLineStart(node, new((node.GridColumn.Value - .5) * node.LineCellWidth, (node.GridRow!.Value - .5) * node.LineCellHeight));
+                SetLineStart(node, PreviousLineGrid(node, 1, 1).FromGrid(new(node.GridColumn.Value, node.GridRow!.Value)));
             return;
         }
         if (UsesGridCoordinates(node) || !CanUseGridCoordinates(node) || CoordinateGrid(Parent(node)) is not { } grid) return;
@@ -59,7 +57,7 @@ public sealed partial class SceneDocument
         }
         var placed = System.Windows.Rect.Transform(rect, matrix);
         if (node.Kind == ObjectKind.Image) { node.Width = Math.Max(1, rect.Width); node.Height = Math.Max(1, rect.Height); }
-        InitializeGridCoordinates(node, 1 + placed.Left / grid.CellSize, 1 + placed.Top / grid.CellHeight);
+        InitializeGridCoordinates(node, 1 + GridGeometry.For(grid).Horizontal.Coordinate(placed.Left), 1 + GridGeometry.For(grid).Vertical.Coordinate(placed.Top));
         node.LayoutRegion = "親の外側"; node.LayoutAnchor = "左上"; node.LayoutSizing = "固定";
         matrix.OffsetX = matrix.OffsetY = 0;
         matrix.Rotate(-node.Angle);

@@ -44,9 +44,13 @@ public sealed class GridPaintStroke
             else adding = !node.FilledCells.Contains(cell);
             PaintCell(cell);
         }
-        previous = Normalize(start);
+        previous = start;
     }
-    private Point Normalize(Point p) => new(p.X / grid.CellSize - (node.ConnectCellCenters ? 0.5 : 0), p.Y / grid.CellHeight - (node.ConnectCellCenters ? 0.5 : 0));
+    private Point Normalize(Point p)
+    {
+        var g=GridGeometry.For(grid);
+        return node.ConnectCellCenters ? new(g.Horizontal.CenterCoordinate(p.X),g.Vertical.CenterCoordinate(p.Y)) : g.Normalize(p);
+    }
     private static CellPosition Cell(Point p) => new((int)Math.Floor(p.X), (int)Math.Floor(p.Y));
     private void PaintCell(CellPosition cell)
     {
@@ -68,15 +72,17 @@ public sealed class GridPaintStroke
     public void Move(Point local)
     {
         var end = Normalize(local);
-        var start = previous ?? end;
+        var start = previous ?? local;
+        var metrics=GridGeometry.For(grid);
+        double minimum=Math.Min(metrics.Horizontal.Sizes.Min(),metrics.Vertical.Sizes.Min());
         // Sample densely enough to bridge missing mouse events, without unbounded work outside the grid.
-        int count = Math.Clamp((int)Math.Min(6000, Math.Ceiling((end - start).Length * 10)), 1, 6000);
+        int count = Math.Clamp((int)Math.Min(6000, Math.Ceiling((local - start).Length / minimum * 10)), 1, 6000);
         for (int i = 1; i <= count; i++)
         {
-            var p = start + (end - start) * ((double)i / count);
+            var p = Normalize(start + (local - start) * ((double)i / count));
             if (currentEdge is not null) FollowEdge(p); else PaintCell(Cell(p));
         }
-        previous = end.X >= -0.3 && end.Y >= -0.3 && end.X <= grid.Columns + 0.3 && end.Y <= grid.Rows + 0.3 ? end : null;
+        previous = end.X >= -0.3 && end.Y >= -0.3 && end.X <= grid.Columns + 0.3 && end.Y <= grid.Rows + 0.3 ? local : null;
     }
     private void FollowEdge(Point p)
     {

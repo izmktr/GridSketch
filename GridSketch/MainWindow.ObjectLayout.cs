@@ -49,7 +49,14 @@ public partial class MainWindow
                 node.GridColumn = (Surface.ActiveCell?.Column ?? 0) + 1; node.GridRow = (Surface.ActiveCell?.Row ?? 0) + 1;
                 node.EndX = lineGrid.CellSize * 2; node.EndY = lineGrid.CellHeight;
                 node.ControlX = lineGrid.CellSize; node.ControlY = -lineGrid.CellHeight;
+                var metrics=GridGeometry.For(lineGrid);
+                var start=metrics.FromGrid(new(node.GridColumn.Value,node.GridRow.Value));
+                var end=metrics.FromGrid(new(node.GridColumn.Value+2,node.GridRow.Value+1))-start;
+                var control=metrics.FromGrid(new(node.GridColumn.Value+1,node.GridRow.Value-1))-start;
+                node.EndX=end.X;node.EndY=end.Y;node.ControlX=control.X;node.ControlY=control.Y;
                 node.LineCellWidth = lineGrid.CellSize; node.LineCellHeight = lineGrid.CellHeight;
+                node.LineColumnWidths=lineGrid.ColumnWidths.Count>0?metrics.Horizontal.Sizes.ToArray():null;
+                node.LineRowHeights=lineGrid.RowHeights.Count>0?metrics.Vertical.Sizes.ToArray():null;
             }
             LinePath.Ensure(node);
             return;

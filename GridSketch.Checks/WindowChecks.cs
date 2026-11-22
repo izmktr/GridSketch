@@ -86,10 +86,10 @@ internal static class WindowChecks
         if (surface.ActiveCell != new CellPosition(0, 1) || textLayer.Glyphs.Any(g => g.Column == 0 && g.Row == 1)) throw new Exception("Backspace failed");
         Call("SelectTextCell", new CellPosition(typingGrid.Columns - 1, 0));
         var beforeRejectedInput = typing.Snapshot();
-        try { Call("CommitGridInput", "AB"); throw new Exception("Overflow accepted"); }
-        catch (TargetInvocationException ex) when (ex.InnerException is InvalidOperationException) { }
-        if (typing.Snapshot() != beforeRejectedInput) throw new Exception("Overflow partially applied");
-        Call("CommitGridInput", "終");
+        inputBox.Text = "AB"; PumpInput();
+        if (textLayer.Glyphs.Single(g=>g.Column==typingGrid.Columns-1 && g.Row==0).Text!="A"
+            || surface.ActiveCell!=new CellPosition(typingGrid.Columns-1,0) || inputBox.Text.Length!=0)
+            throw new Exception("Overflow did not commit the fitting prefix and stop at the edge");
         try { Call("CommitGridInput", "次"); throw new Exception("Stopped cursor overwrote last cell"); }
         catch (TargetInvocationException ex) when (ex.InnerException is InvalidOperationException) { }
         Call("Undo");
@@ -104,7 +104,7 @@ internal static class WindowChecks
         if (surface.ActiveCell != new CellPosition(0, 0) || textLayer.Glyphs.Any(g => g.Column == 0 && g.Row == 0)) throw new Exception("Delete moved cursor or retained text");
         Call("SelectTextCell", new CellPosition(0, 0)); Call("EditGridKey", System.Windows.Input.Key.Right);
         if (!surface.TextVertical || surface.ActiveCell != new CellPosition(1, 0)) throw new Exception("Arrow key changed input direction");
-        Console.WriteLine("PASS: Direct grid typing, direction, overwrite, backspace, atomic overflow, stop and undo");
+        Console.WriteLine("PASS: Direct grid typing, direction, overwrite, backspace, partial overflow, stop and undo");
         PumpInput();
         Call("SelectTextCell", new CellPosition(0, 0));
         Call("SelectTextCell", new CellPosition(0, 0));

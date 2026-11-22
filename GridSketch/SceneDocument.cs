@@ -72,6 +72,8 @@ public sealed class SceneObject
     public string Background { get; set; } = "#FFFFFF";
     public int Columns { get; set; } = 16;
     public int Rows { get; set; } = 12;
+    public Dictionary<int, double> ColumnWidths { get; set; } = [];
+    public Dictionary<int, double> RowHeights { get; set; } = [];
     public double CellSize { get; set; } = 48;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? SeparateCellHeight { get; set; }
@@ -125,6 +127,8 @@ public sealed class SceneObject
     public double CornerRadius { get; set; } = 12;
     public bool PointLine { get; set; }
     public double LineCellWidth { get; set; }
+    public double[]? LineColumnWidths { get; set; }
+    public double[]? LineRowHeights { get; set; }
     public double LineCellHeight { get; set; }
     public double EndX { get; set; } = 120;
     public double EndY { get; set; } = 60;
@@ -329,6 +333,9 @@ public sealed partial class SceneDocument
             if (child.Kind == ObjectKind.Fill && child.FilledCells.Any(c => Outside(c.Column, c.Row)))
                 throw new InvalidOperationException($"「{child.Name}」の塗りが変更後の範囲外になります。該当する塗りを削除してから縮小してください。");
         }
+        if(grid.ColumnWidths.Any(p=>p.Key<columns && p.Value<=margin*2) || grid.RowHeights.Any(p=>p.Key<rows && p.Value<=my*2))
+            throw new InvalidOperationException("マス内余白は個別に指定した列幅・行高の半分未満にしてください。");
+        foreach(var line in GridMembers(grid).Where(n=>n.Kind==ObjectKind.Line && n.PointLine)) AdoptGridCoordinates(line);
         var resized = new SceneObject { Kind = ObjectKind.Grid, Columns = columns, Rows = rows };
         foreach (var border in GridMembers(grid).Where(n => n.Kind == ObjectKind.Border))
         {
@@ -366,6 +373,8 @@ public sealed partial class SceneDocument
             frame.FrameCells.RemoveWhere(c => c.Column >= columns || c.Row >= rows);
             PruneRegionLinks(frame, resized);
         }
+        grid.ColumnWidths = grid.ColumnWidths.Where(p => p.Key < columns).ToDictionary();
+        grid.RowHeights = grid.RowHeights.Where(p => p.Key < rows).ToDictionary();
         grid.Columns = columns; grid.Rows = rows; grid.CellSize = cellSize; grid.SeparateCellHeight = separateCellHeight; grid.Margin = margin; grid.MarginY = verticalMargin ?? margin;
         foreach (var line in GridMembers(grid).Where(n => n.Kind == ObjectKind.Line && n.PointLine)) AdoptGridCoordinates(line);
     }
@@ -374,10 +383,11 @@ public sealed partial class SceneDocument
     {
         var grid = GridFor(text) ?? throw new InvalidOperationException("グリッド文字を選択してください。");
         if (input.Length == 0 || input.Any(char.IsControl)) throw new InvalidOperationException("改行や制御文字を含まない文字列を入力してください。");
+        if (column < 0 || row < 0 || column >= grid.Columns || row >= grid.Rows) throw new InvalidOperationException("入力先がグリッドの範囲外です。");
         var result = new List<Glyph>(); var elements = StringInfo.GetTextElementEnumerator(input);
         while (elements.MoveNext())
         {
-            if (column < 0 || row < 0 || column >= grid.Columns || row >= grid.Rows) throw new InvalidOperationException("文字列がグリッドの範囲を超えます。");
+            if (column >= grid.Columns || row >= grid.Rows) break;
             result.Add(new Glyph { Column = column, Row = row, Text = elements.GetTextElement() });
             if (vertical) row++; else column++;
         }
@@ -385,7 +395,11 @@ public sealed partial class SceneDocument
     }
 
     public static Rect CellRect(SceneObject grid, CellPosition cell, bool inset)
-        => new(cell.Column * grid.CellSize + (inset ? grid.Margin : 0), cell.Row * grid.CellHeight + (inset ? grid.MarginY : 0), grid.CellSize - (inset ? grid.Margin * 2 : 0), grid.CellHeight - (inset ? grid.MarginY * 2 : 0));
+    {
+        var rect = GridGeometry.For(grid).Cell(cell.Column, cell.Row);
+        if (inset) rect = new(rect.X + grid.Margin, rect.Y + grid.MarginY, rect.Width - 2 * grid.Margin, rect.Height - 2 * grid.MarginY);
+        return rect;
+    }
     public static IEnumerable<CellPosition> FramedCells(SceneObject frame, SceneObject grid)
         => frame.FrameAllCells ? Enumerable.Range(0, grid.Rows).SelectMany(row => Enumerable.Range(0, grid.Columns).Select(col => new CellPosition(col, row))) : frame.FrameCells;
     public void SetFrameCells(SceneObject frame, IEnumerable<CellPosition> cells, bool? enabled)
@@ -417,7 +431,9 @@ public sealed partial class SceneDocument
             if (node.FrameCells is null || node.RegionLinks is null || !double.IsFinite(node.MarginY)) throw new InvalidDataException("領域枠またはマス内余白が不正です。");
             if (node.BorderEndCap is not (null or "中央まで" or "四角" or "丸")) throw new InvalidDataException("罫線の端の形が不正です。");
             if (node.Style is null || !double.IsFinite(node.Style.OutlineWidth) || node.Style.OutlineWidth < 0 || node.Style.OutlineWidth > 64) throw new InvalidDataException("縁取りの太さは0～64pxで指定してください。");
-            if (!double.IsFinite(node.LineCellWidth) || !double.IsFinite(node.LineCellHeight) || node.LineCellWidth < 0 || node.LineCellHeight < 0)
+            if (!double.IsFinite(node.LineCellWidth) || !double.IsFinite(node.LineCellHeight) || node.LineCellWidth < 0 || node.LineCellHeight < 0
+                || node.LineColumnWidths is {} widths && (widths.Length is < 1 or > 200 || widths.Any(v=>!double.IsFinite(v) || v<12 || v>2048))
+                || node.LineRowHeights is {} heights && (heights.Length is < 1 or > 200 || heights.Any(v=>!double.IsFinite(v) || v<12 || v>2048)))
                 throw new InvalidDataException("ラインのマス寸法が不正です。");
             _ = (Color)ColorConverter.ConvertFromString(node.Style.OutlineColor);
             if (parent is not null && (node.Kind == ObjectKind.Canvas || !parent.IsContainer)) throw new InvalidDataException("不正な親子構造です。");
@@ -431,11 +447,12 @@ public sealed partial class SceneDocument
             if (string.IsNullOrWhiteSpace(node.Font) || node.Text is null || node.Text.Length > 10000) throw new InvalidDataException("文字設定が不正です。");
             if (node.LineStyle is not ("実線" or "破線" or "点線") || node.Pattern is not ("個別" or "外枠" or "内側" or "すべて") || node.PathKind is not ("直線" or "折れ線" or "曲線" or "角丸折れ線" or "なめらかな曲線" or "ベジェ曲線" or "B-スプライン") || node.Shape is not ("四角" or "角丸" or "楕円") || node.Alignment is not ("左上" or "上" or "右上" or "左" or "中央" or "右" or "左下" or "下" or "右下") || node.StartArrow is not ("なし" or "三角" or "開いた矢印") || node.EndArrow is not ("なし" or "三角" or "開いた矢印")) throw new InvalidDataException("種類の設定が不正です。");
             if (node.Kind == ObjectKind.Grid && (node.Columns is < 1 or > 200 || node.Rows is < 1 or > 200 || node.CellSize < 12 || node.CellSize > 2048 || node.CellHeight < 12 || node.CellHeight > 2048 || node.Margin < 0 || node.Margin >= node.CellSize / 2 || node.MarginY < 0 || node.MarginY >= node.CellHeight / 2)) throw new InvalidDataException("マス数は1～200、マス寸法は12～2048、左右・上下のマス内余白はマス寸法の半分未満にしてください。");
+            if (node.Kind == ObjectKind.Grid) ValidateGridAxisSizes(node, node.ColumnWidths, node.RowHeights);
             if (node.IsGridContent && GridFor(node) is { } grid)
             {
                 var extent = GridContentExtent(node, grid);
                 if (!extent.IsEmpty && (extent.Left + node.X < -0.001 || extent.Top + node.Y < -0.001 ||
-                    extent.Right + node.X > grid.Columns * grid.CellSize + 0.001 || extent.Bottom + node.Y > grid.Rows * grid.CellHeight + 0.001))
+                    extent.Right + node.X > GridGeometry.For(grid).Width + 0.001 || extent.Bottom + node.Y > GridGeometry.For(grid).Height + 0.001))
                     throw new InvalidDataException("罫線・グリッド文字はグリッドの範囲外へ移動できません。");
                 bool In(int c, int r) => c >= 0 && r >= 0 && c < grid.Columns && r < grid.Rows;
                 if (node.FrameCells.Any(c => !In(c.Column, c.Row))) throw new InvalidDataException("領域枠の対象がグリッドの範囲外です。");
@@ -480,7 +497,7 @@ public sealed partial class SceneDocument
         double padding = Math.Ceiling(Math.Max(old.Strokes.Max(s => s.Width), old.WallStroke.Width) / 2) + 1;
         grid.X = grid.Y = padding;
         scene.Canvas.AutoSize = false; scene.Canvas.X = scene.Canvas.Y = 0;
-        scene.Canvas.Width = grid.Columns * grid.CellSize + padding * 2; scene.Canvas.Height = grid.Rows * grid.CellHeight + padding * 2;
+        scene.Canvas.Width = GridGeometry.For(grid).Width + padding * 2; scene.Canvas.Height = GridGeometry.For(grid).Height + padding * 2;
         scene.Canvas.Children.Add(grid);
         SceneObject Border(string name, Stroke stroke, IEnumerable<GridEdge> edges) => new() { Kind = ObjectKind.Border, Name = name, SquareCaps = false, Color = stroke.Color, Thickness = stroke.Width, LineStyle = stroke.Kind, Edges = edges.ToHashSet() };
         grid.Children.Add(Border("個別罫線", old.WallStroke, old.Walls));

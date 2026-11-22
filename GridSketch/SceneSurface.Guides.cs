@@ -14,8 +14,8 @@ public sealed partial class SceneSurface
         if (Renderer is null || CleanPreview || GuideMode == "非表示") return [];
         var doc = Renderer.Document;
         if (GuideMode == "常に表示") return doc.All().Where(n => n.Kind == ObjectKind.Grid && doc.Shown(n));
-        return !ShowSelectionBounds && Selected is { IsGridContent: true } node && doc.Shown(node) && doc.Editable(node)
-            && doc.GridFor(node) is { } grid ? [grid] : [];
+        return !ShowSelectionBounds && Selected is { } node && (node.IsGridContent || node.Kind == ObjectKind.Grid) && doc.Shown(node) && doc.Editable(node)
+            && (node.Kind == ObjectKind.Grid ? node : doc.GridFor(node)) is { } grid ? [grid] : [];
     }
 
     private void DrawGridGuides(DrawingContext dc)
@@ -30,7 +30,7 @@ public sealed partial class SceneSurface
         foreach (var grid in GuideGrids())
         {
             var matrix = Renderer.Document.World(grid);
-            Point At(double x, double y) => matrix.Transform(new Point(x * grid.CellSize, y * grid.CellHeight));
+            Point At(double x, double y) => matrix.Transform(GridGeometry.For(grid).At(x,y));
             for (int c = 0; c <= grid.Columns; c++) dc.DrawLine(pen, At(c, 0), At(c, grid.Rows));
             for (int r = 0; r <= grid.Rows; r++) dc.DrawLine(pen, At(0, r), At(grid.Columns, r));
             if (Selected is { ConnectCellCenters: true } selected && Renderer.Document.GridFor(selected) == grid

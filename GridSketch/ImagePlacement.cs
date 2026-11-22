@@ -24,8 +24,8 @@ public sealed partial class SceneDocument
             PrepareGridGroups(Parent(node)!);
             node.GridColumn = node.GridRow = null;
             node.PlacementOffsetX = node.PlacementOffsetY = 0;
-            node.Column = Math.Clamp((int)Math.Floor(center.X / grid.CellSize), 0, grid.Columns - 1);
-            node.Row = Math.Clamp((int)Math.Floor(center.Y / grid.CellHeight), 0, grid.Rows - 1);
+            node.Column = Math.Clamp((int)Math.Floor(GridGeometry.For(grid).Horizontal.Coordinate(center.X)), 0, grid.Columns - 1);
+            node.Row = Math.Clamp((int)Math.Floor(GridGeometry.For(grid).Vertical.Coordinate(center.Y)), 0, grid.Rows - 1);
             node.SnapToCell = true; node.UseParentLayout = false;
             node.X = node.Y = node.Angle = 0; node.PreservedTransform = null;
         }

@@ -52,6 +52,7 @@ public sealed partial class SceneDocument
             return rows ? edge with { Row = mapped } : edge with { Column = mapped };
         }
 
+        var pending = new List<Action>();
         foreach (var node in GridMembers(grid).ToList())
         {
             if (UsesGridCoordinates(node))
@@ -88,11 +89,11 @@ public sealed partial class SceneDocument
                     }
                     if (rows) { lineEnd.Y = MapPoint(lineEnd.Y); lineControl.Y = MapPoint(lineControl.Y); }
                     else { lineEnd.X = MapPoint(lineEnd.X); lineControl.X = MapPoint(lineControl.X); }
-                    SetLinePoint(node, LineHandle.End, lineEnd); SetLinePoint(node, LineHandle.Control, lineControl);
+                    pending.Add(() => { RememberLineGrid(node,grid); SetLinePoint(node, LineHandle.End, lineEnd); SetLinePoint(node, LineHandle.Control, lineControl); });
                     foreach(var entry in extraPoints)
                     {
                         var mapped=entry.Point; if(rows) mapped.Y=MapPoint(mapped.Y); else mapped.X=MapPoint(mapped.X);
-                        SetLinePoint(node,entry.Handle,mapped);
+                        pending.Add(() => SetLinePoint(node,entry.Handle,mapped));
                     }
                 }
             }
@@ -125,7 +126,11 @@ public sealed partial class SceneDocument
                 else node.Column = Map(node.Column);
             }
         }
+        var overrides=rows?grid.RowHeights:grid.ColumnWidths;
+        var shifted=overrides.Where(p=>!Removed(p.Key)).ToDictionary(p=>Map(p.Key),p=>p.Value);
+        if(rows) grid.RowHeights=shifted; else grid.ColumnWidths=shifted;
         if (rows) grid.Rows += delete ? -count : count;
         else grid.Columns += delete ? -count : count;
+        foreach(var apply in pending) apply();
     }
 }

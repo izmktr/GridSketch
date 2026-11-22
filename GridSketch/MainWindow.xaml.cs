@@ -32,6 +32,7 @@ public partial class MainWindow : Window
         Layers.PreviewMouseDown += LayerMouseDown;
         Surface.MouseRightButtonDown += GridContextMenu;
         PreviewKeyDown += CanvasPickKeyDown; PreviewKeyUp += CanvasPickKeyUp;
+        PreviewKeyDown += CancelGridResize;
         PreviewKeyDown += CancelLineHandle;
         PreviewKeyDown += EditorShortcutKey;
         PreviewKeyDown += GridRangeDeleteKey;
@@ -93,7 +94,7 @@ public partial class MainWindow : Window
         if (!Equals(item.Tag, selectedId)) commitLayerNameEdit?.Invoke();
         if (!Equals(item.Tag, selectedId)) { CommitPropertyEdit(); BreakUndoMerge(); }
         layerSelection.Clear(); layerSelection.Add((string)item.Tag); layerAnchor = (string)item.Tag; PaintLayerSelection();
-        selectedId = (string)item.Tag; Surface.Selected = Selected; Surface.ActiveCell = null; Surface.RangeEnd = null; Surface.Preview = []; Surface.HoveredEdge = null; Surface.InvalidateVisual(); BuildProperties();
+        selectedId = (string)item.Tag; Surface.HoveredGridResize = null; Surface.Selected = Selected; Surface.ActiveCell = null; Surface.RangeEnd = null; Surface.Preview = []; Surface.HoveredEdge = null; Surface.InvalidateVisual(); BuildProperties();
     }
     private void LayerExpansionChanged(object sender, RoutedEventArgs e)
     {
@@ -253,6 +254,7 @@ public partial class MainWindow : Window
             case ObjectKind.Grid:
                 Pair("列数", node.Columns, v => node.Columns = (int)v, "行数", node.Rows, v => node.Rows = (int)v, integer: true);
                 GridCellSizeProperties(node);
+                Button("行・列ごとのサイズ…", () => OpenGridAxisSizes(node));
                 Pair("マス内余白・左右（px）", node.Margin, v => node.Margin = v, "マス内余白・上下（px）", node.MarginY, v => node.MarginY = v);
                  break;
             case ObjectKind.Border:
@@ -518,16 +520,17 @@ public partial class MainWindow : Window
         if (!autoMode) cellEditMode = ReferenceEquals(sender, CellModeButton);
         SyncInteractionMode();
         Surface.ShowSelectionBounds = !cellEditMode;
-        Surface.HoveredEdge = null; Surface.Preview = [];
+        Surface.HoveredEdge = null; Surface.HoveredGridResize = null; Surface.Preview = [];
         if (!cellEditMode) GridInput.Visibility = Visibility.Collapsed;
         Surface.InvalidateVisual();
-        Status.Text = cellEditMode ? "マス・辺をクリック・ドラッグして編集します。" : "オブジェクトを選択・ドラッグして移動します。";
+        Status.Text = cellEditMode ? (Selected.Kind == ObjectKind.Grid ? "上・左の見出しの境界をドラッグして列幅・行高を調整します。ダブルクリックで基本サイズに戻します。" : "マス・辺をクリック・ドラッグして編集します。") : "オブジェクトを選択・ドラッグして移動します。";
     }
     private void SurfaceDown(object sender, MouseButtonEventArgs e) => Try(() =>
     {
         if (Surface.CleanPreview) { e.Handled = true; return; }
         var p = e.GetPosition(Surface); var node = Selected;
         if (Keyboard.Modifiers == ModifierKeys.Alt) { PickCanvasLayer(p); e.Handled = true; return; }
+        if (cellEditMode && node.Kind == ObjectKind.Grid) { StartGridResize(p,e.ClickCount==2); e.Handled=true; return; }
         if (cellEditMode)
         {
             if (!document.Shown(node)) { Status.Text = "表示してからマス・辺を編集してください。"; return; }
@@ -550,7 +553,7 @@ public partial class MainWindow : Window
             else if (node.Kind == ObjectKind.Image && node.SnapToCell) Change(() => { node.Column = c.Column; node.Row = c.Row; });
             else if (node.Kind == ObjectKind.Line) Change(() =>
             {
-                var center = new Point((c.Column + 0.5) * grid.CellSize, (c.Row + 0.5) * grid.CellHeight);
+                var center = GridGeometry.For(grid).At(c.Column+.5,c.Row+.5);
                 var inverse = document.World(document.Parent(node)!); inverse.Invert();
                 center = inverse.Transform(document.World(grid).Transform(center));
                 document.SetLinePoint(node, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? LineHandle.End : LineHandle.Start, center, false);
@@ -582,6 +585,7 @@ public partial class MainWindow : Window
     private void SurfaceMove(object sender, MouseEventArgs e)
     {
         var node = Selected; var p = e.GetPosition(Surface);
+        if(gridResize is not null) { if(e.LeftButton!=MouseButtonState.Pressed) FinishGridResize(false); else MoveGridResize(p); return; }
         if (paintStroke is not null)
         {
             if (e.LeftButton != MouseButtonState.Pressed) { FinishDrag(); Surface.ReleaseMouseCapture(); return; }
@@ -595,6 +599,9 @@ public partial class MainWindow : Window
         }
         if (!Surface.CleanPreview && Keyboard.Modifiers == ModifierKeys.Alt) { UpdateCanvasPick(p); return; }
         if (altPickActive) ClearCanvasPick();
+        var resizeHandle=Surface.GridResizeAt(p);
+        if(Surface.HoveredGridResize!=resizeHandle) { Surface.HoveredGridResize=resizeHandle;Surface.Cursor=resizeHandle is {} h?(h.Rows?Cursors.SizeNS:Cursors.SizeWE):null;Surface.InvalidateVisual(); }
+        if(resizeHandle is not null) return;
         var handle = cellEditMode ? null : Surface.LineHandleAt(p);
         if (handle != Surface.HoveredLineHandle) { Surface.HoveredLineHandle = handle; Surface.Cursor = handle is null ? null : Cursors.SizeAll; Surface.InvalidateVisual(); }
         var grid = document.GridFor(node); var edge = cellEditMode && node.Kind is ObjectKind.Border or ObjectKind.EdgeSelection or ObjectKind.CellFrame && grid is not null && document.Shown(node) ? Surface.EdgeAt(grid, p, Zoom.Value) : null;
@@ -619,14 +626,15 @@ public partial class MainWindow : Window
     }
     private void FinishDrag()
     {
+        if(gridResize is not null) { FinishGridResize(false);return; }
         string? mergeKey = lineHandleDrag is not null ? "line-handle:" + Selected.Id + ":" + lineHandleDrag.Handle : dragStart is not null ? "move:" + Selected.Id : null;
         if (dragStart is null && paintStroke is null) return; dragStart = null; paintStroke = null; paintGrid = null;
         if (dragSnapshot is { } snapshot) { try { document.CapturePartOverrides(SceneDocument.Restore(snapshot)); document.EnableParentLayouts(); document.Validate(); if (snapshot != document.Snapshot()) RecordUndo(snapshot, mergeKey); } catch { document = SceneDocument.Restore(snapshot); BreakUndoMerge(); } }
         dragSnapshot = null; dragContentOrigin = null; lineHandleDrag = null; Surface.Cursor = null; RefreshAll();
     }
-    private void SurfaceUp(object sender, MouseButtonEventArgs e) { if (paintStroke is not null) paintStroke.Move(Surface.EditLocal(paintGrid!, e.GetPosition(Surface))); FinishDrag(); Surface.ReleaseMouseCapture(); }
+    private void SurfaceUp(object sender, MouseButtonEventArgs e) { if(gridResize is not null) MoveGridResize(e.GetPosition(Surface)); if (paintStroke is not null) paintStroke.Move(Surface.EditLocal(paintGrid!, e.GetPosition(Surface))); FinishDrag(); Surface.ReleaseMouseCapture(); }
     private void SurfaceLostCapture(object sender, MouseEventArgs e) => FinishDrag();
-    private void SurfaceLeave(object sender, MouseEventArgs e) { ClearCanvasPick(); Surface.HoveredCell = null; Surface.HoveredEdge = null; if (lineHandleDrag is null) { Surface.HoveredLineHandle = null; Surface.Cursor = null; } Surface.InvalidateVisual(); }
+    private void SurfaceLeave(object sender, MouseEventArgs e) { Surface.HoveredGridResize=null; ClearCanvasPick(); Surface.HoveredCell = null; Surface.HoveredEdge = null; if (lineHandleDrag is null) { Surface.HoveredLineHandle = null; Surface.Cursor = null; } Surface.InvalidateVisual(); }
     private void ZoomChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (Surface is null || Viewport is null) return;

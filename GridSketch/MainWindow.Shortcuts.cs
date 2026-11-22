@@ -75,6 +75,7 @@ public partial class MainWindow
         }
         if (key == Key.Escape)
         {
+            if(gridResize is not null) { FinishGridResize(true); return true; }
             if (dragSnapshot is { } snapshot)
             {
                 dragStart = null; paintStroke = null; paintGrid = null; dragSnapshot = null; dragContentOrigin = null; lineHandleDrag = null;

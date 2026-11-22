@@ -33,11 +33,11 @@ public partial class MainWindow
     {
         if (!CanTypeInGrid) return;
         var grid = document.GridFor(Selected)!; var cell = Surface.ActiveCell!.Value;
-        var world = document.World(Selected).Transform(new Point(cell.Column * grid.CellSize, cell.Row * grid.CellHeight));
+        var world = document.World(Selected).Transform(GridGeometry.For(grid).At(cell.Column,cell.Row));
         var anchor = Surface.TranslatePoint(new Point(world.X + Surface.OriginX, world.Y + Surface.OriginY), InputOverlay);
         Canvas.SetLeft(GridInput, anchor.X); Canvas.SetTop(GridInput, anchor.Y);
-        GridInput.FontSize = Math.Max(8, Math.Min(Selected.FontSize, Math.Min(grid.CellSize, grid.CellHeight) * 0.7) * Zoom.Value);
-        GridInput.Height = Math.Max(24, grid.CellHeight * Zoom.Value);
+        GridInput.FontSize = Math.Max(8, Math.Min(Selected.FontSize, Math.Min(GridGeometry.For(grid).Horizontal.Size(cell.Column), GridGeometry.For(grid).Vertical.Size(cell.Row)) * 0.7) * Zoom.Value);
+        GridInput.Height = Math.Max(24, GridGeometry.For(grid).Vertical.Size(cell.Row) * Zoom.Value);
         GridInput.Visibility = Visibility.Visible;
         GridInput.Focus();
     }
@@ -45,7 +45,7 @@ public partial class MainWindow
     private bool OpenTextCell(SceneObject grid, CellPosition cell) => cell.Column >= 0 && cell.Row >= 0
         && cell.Column < grid.Columns && cell.Row < grid.Rows;
 
-    // Validate the whole IME commit before making a single undoable change.
+    // Apply the prefix that fits, keeping one IME commit/paste as a single undoable change.
     private void CommitGridInput(string input)
     {
         if (!CanTypeInGrid || string.IsNullOrEmpty(input)) return;

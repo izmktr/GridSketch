@@ -16,6 +16,18 @@ internal static class Program
             finally { window.Close(); }
             return;
         }
+        if(args.SequenceEqual(new[]{"--variable-grid"}))
+        {
+            var app=new App();var window=new MainWindow();window.Show();window.UpdateLayout();
+            try { VariableGridChecks.Run(window); } finally { app.Shutdown(); }
+            return;
+        }
+        if(args.SequenceEqual(new[]{"--grid-resize"}))
+        {
+            var app=new App();var window=new MainWindow();window.Show();window.UpdateLayout();
+            try { GridResizeChecks.Run(window); } finally { app.Shutdown(); }
+            return;
+        }
         var temp = Path.Combine(Path.GetTempPath(), "GridSketch-check-" + Guid.NewGuid() + ".gridsketch");
         try
         {
@@ -168,6 +180,8 @@ internal static class Program
             LayerMenuChecks.Run(window);
             VisibilityPresetChecks.Run(window, Path.GetDirectoryName(temp)!);
             GridStructureChecks.Run(window);
+            VariableGridChecks.Run(window);
+            GridResizeChecks.Run(window);
             StrokeIconChecks.Run(window, Path.GetDirectoryName(temp)!);
             GroupLayoutChecks.Run(window, Path.GetDirectoryName(temp)!);
             ContainerChecks.Run(window);

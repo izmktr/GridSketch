@@ -30,8 +30,10 @@ public sealed class LineHandleDrag
         if (worldDelta.LengthSquared == 0) return;
         var point = original + delta;
         if (document.UsesGridCoordinates(node) && document.CoordinateGrid(document.Parent(node)) is { } grid)
-            point = new(Math.Round((point.X / grid.CellSize + .5) * 2, MidpointRounding.AwayFromZero) / 2 * grid.CellSize - grid.CellSize / 2,
-                Math.Round((point.Y / grid.CellHeight + .5) * 2, MidpointRounding.AwayFromZero) / 2 * grid.CellHeight - grid.CellHeight / 2);
+        {
+            var metric=GridGeometry.For(grid); var coordinate=metric.ToGrid(point);
+            point=metric.FromGrid(new(Math.Round(coordinate.X*2,MidpointRounding.AwayFromZero)/2,Math.Round(coordinate.Y*2,MidpointRounding.AwayFromZero)/2));
+        }
         else
         {
             double Snap(double value, Vector axis)
