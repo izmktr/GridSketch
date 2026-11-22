@@ -55,7 +55,7 @@ public sealed partial class SceneDocument
             throw new InvalidDataException("マス内の配置設定が不正です。");
         if (node.EdgeFilter is not ("すべて" or "水平辺のみ" or "垂直辺のみ") || node.VerticalRotation is not ("回転なし" or "右90°" or "左90°")) throw new InvalidDataException("辺切り替えの設定が不正です。");
         if (node.States is null || node.StateCells is null || node.StateEdges is null) throw new InvalidDataException("マス切り替えの設定が不正です。");
-        if (SelectionOwner(node) is not null && node.Kind is not (ObjectKind.Group or ObjectKind.Image or ObjectKind.Text or ObjectKind.Shape or ObjectKind.Line))
+        if (SelectionOwner(node) is not null && node.Kind is not (ObjectKind.Group or ObjectKind.Image or ObjectKind.Text or ObjectKind.TextFrame or ObjectKind.Shape or ObjectKind.Line))
             throw new InvalidDataException("切り替えオブジェクトの見本には画像・文字・図形・ライン・グループを配置できます。");
         if (!node.IsStateSelector) return;
         if (node.States.Count > 128 || node.States.Any(s => s is null || string.IsNullOrWhiteSpace(s.Id) || s.Name is null || s.Name.Length > 200)

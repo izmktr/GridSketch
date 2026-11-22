@@ -65,7 +65,7 @@ public partial class MainWindow
             content.Children.Add(new TextBlock { Text = description, Foreground = Brushes.SlateGray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) });
             var button = new Button { Content = content, Padding = new Thickness(18), Margin = new Thickness(0, 0, 12, 0), HorizontalContentAlignment = HorizontalAlignment.Stretch, Background = Brushes.White };
             System.Windows.Automation.AutomationProperties.SetName(button, title + "を新規作成");
-            button.Click += (_, _) => Try(() => { var canvas = GridDialog(true, preset); if (canvas is not null) AddProjectTab(new SceneDocument { Canvas = canvas }); });
+            button.Click += (_, _) => Try(() => { var canvas = GridDialog(true, preset); if (canvas is not null) AddProjectTab(new SceneDocument { Canvas = canvas, TextRules=TextRuleDefaults.Load() }); });
             cards.Children.Add(button);
         }
         var open = new Button { Content = "ファイルを開く…", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(20, 8, 20, 8), Margin = new Thickness(0, 22, 0, 24) };

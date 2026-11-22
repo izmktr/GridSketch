@@ -140,7 +140,7 @@ public partial class MainWindow
         CaptureTab(); var owner = activeTab!;
         var existing = editorTabs.FirstOrDefault(t => t.Owner == owner && t.PartId == part.Id);
         if (existing is not null) { SwitchTab(existing); return; }
-        var scene = new SceneDocument { Parts = SceneDocument.Restore(owner.Document.Snapshot()).Parts };
+        var scene = new SceneDocument { Parts = SceneDocument.Restore(owner.Document.Snapshot()).Parts, TextRules=owner.Document.TextRules.Copy() };
         var root = SceneDocument.CopyPartTemplate(part.Template); scene.Canvas.Children.Add(root);
         scene.EnableParentLayouts();
         var tab = new EditorTab { Document = scene, SelectedId = root.Id, Saved = scene.Snapshot(), Owner = owner,

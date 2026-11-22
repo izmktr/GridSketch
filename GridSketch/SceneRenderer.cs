@@ -143,6 +143,8 @@ public sealed class SceneRenderer
                     var imageBox = ImagePlacementRect(node, grid);
                     dc.DrawImage(bitmap, imageBox);
                     break;
+                case ObjectKind.TextFrame:
+                    dc.DrawDrawing(TextFrameComposer.Drawing(node,Document.TextRules)); break;
                 case ObjectKind.Text:
                     dc.DrawDrawing(StyledText(node, node.Text, node.Font, node.FontSize)); break;
                 case ObjectKind.Shape:
@@ -186,6 +188,7 @@ public sealed class SceneRenderer
             }
         }
         var localBounds = drawing.Bounds;
+        if(node.Kind==ObjectKind.TextFrame) localBounds.Union(SceneDocument.OwnLayoutRect(node));
         if (applyLayout && node.Kind == ObjectKind.Group && node.HasLayoutFrame && !node.OrganizeOnly) localBounds.Union(SceneDocument.OwnLayoutRect(node));
         if (node.Kind == ObjectKind.Grid)
         {
@@ -213,6 +216,7 @@ public sealed class SceneRenderer
                 if (!node.IsStateSelector && Walk(node) is { } nested) return nested;
                 if (node.Kind is ObjectKind.Grid or ObjectKind.Group) continue;
                 if (!Bounds.TryGetValue(node.Id, out var bounds) || !bounds.Contains(world) || !pickDrawings.TryGetValue(node.Id, out var drawing)) continue;
+                if(node.Kind==ObjectKind.TextFrame) {var inverse=Document.World(node);inverse.Invert();if(SceneDocument.OwnLayoutRect(node).Contains(inverse.Transform(world))) return node;}
                 var visual = new DrawingVisual();
                 using (var dc = visual.RenderOpen())
                 {
@@ -486,6 +490,7 @@ public sealed partial class SceneSurface : FrameworkElement
         dc.DrawRectangle(null, new Pen(Brushes.DimGray, 1), bounds);
         DrawGridGuides(dc);
         DrawGridResizeHeaders(dc);
+        DrawTextFrameGuides(dc);
         if (Selected is { } selected && Renderer.Document.Shown(selected))
         {
             if (ShowSelectionBounds && Renderer.Bounds.TryGetValue(selected.Id, out var selectedBounds))

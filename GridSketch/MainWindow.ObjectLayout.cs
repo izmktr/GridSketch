@@ -6,7 +6,7 @@ public partial class MainWindow
 {
     private void ObjectLayoutProperties(SceneObject node)
     {
-        if (node.Kind == ObjectKind.Line) return;
+        if (node.Kind is ObjectKind.Line or ObjectKind.TextFrame) return;
         if (document.UsesGridCoordinates(node))
         {
             RegionIcons("基準", node.LayoutRegion == "親の内側" ? "余白の内側" : "マス全体", "マス全体", "余白の内側",
@@ -41,6 +41,7 @@ public partial class MainWindow
     }
     private void InitializeObjectLayout(SceneObject node, SceneObject parent)
     {
+        if(node.Kind==ObjectKind.TextFrame) {node.Text="文章を入力してください。";return;}
         if (node.Kind == ObjectKind.Line)
         {
             node.PointLine = true;

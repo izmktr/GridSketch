@@ -71,7 +71,7 @@ public partial class MainWindow
             selection ??= (list.SelectedItem as ListBoxItem)?.Tag as string; list.Items.Clear();
             foreach (var part in activeTab is null ? Enumerable.Empty<LibraryPart>() : document.Parts)
             {
-                var scene = new SceneDocument { Parts = document.Parts }; scene.Canvas.Children.Add(SceneDocument.CopyPartTemplate(part.Template));
+                var scene = new SceneDocument { Parts = document.Parts, TextRules=document.TextRules.Copy() }; scene.Canvas.Children.Add(SceneDocument.CopyPartTemplate(part.Template));
                 var drawing = new SceneRenderer(scene).Drawing;
                 var row = new DockPanel { Margin = new Thickness(4) };
                 row.Children.Add(new Image { Source = new DrawingImage(drawing), Width = 88, Height = 72, Stretch = Stretch.Uniform, Margin = new Thickness(0, 0, 12, 0) });

@@ -75,6 +75,7 @@ public partial class MainWindow
         }
         if (key == Key.Escape)
         {
+            if(textFrameHandle is not null) {FinishTextFrameResize(true);return true;}
             if(gridResize is not null) { FinishGridResize(true); return true; }
             if (dragSnapshot is { } snapshot)
             {

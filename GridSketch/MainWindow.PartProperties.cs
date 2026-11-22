@@ -9,7 +9,7 @@ public partial class MainWindow
 {
     private static readonly Dictionary<string, string> PartPropertyLabels = new()
     {
-        ["ImageData"] = "画像", ["Text"] = "文章", ["Font"] = "フォント", ["FontSize"] = "文字サイズ",
+        ["TextFrame"] = "文字フレームの組み方", ["ImageData"] = "画像", ["Text"] = "文章", ["Font"] = "フォント", ["FontSize"] = "文字サイズ",
         ["Color"] = "文字・線の色", ["FillColor"] = "塗り色", ["Width"] = "幅", ["Height"] = "高さ",
         ["X"] = "位置 X", ["Y"] = "位置 Y", ["Angle"] = "回転", ["Visible"] = "表示", ["Locked"] = "ロック",
         ["Name"] = "名前", ["Thickness"] = "線の太さ", ["Style.OutlineEnabled"] = "縁取り",
@@ -25,7 +25,7 @@ public partial class MainWindow
     private static string PartPropertyLabel(string property) => PartPropertyLabels.GetValueOrDefault(property, "その他の設定（" + property + "）");
     private IEnumerable<(SceneObject Node, string Path)> DefinitionNodes(LibraryPart definition)
     {
-        var preview = new SceneDocument { Parts = document.Parts };
+        var preview = new SceneDocument { Parts = document.Parts, TextRules=document.TextRules.Copy() };
         var instance = new SceneObject { Kind = ObjectKind.Group, HasLayoutFrame = true, Part = new() { DefinitionId = definition.Id } };
         preview.Canvas.Children.Add(instance); preview.ResolveParts();
         return preview.All().Where(n => n.PartOwnerId == instance.Id).Select(n => (n, n.PartSourcePath!)).ToList();
@@ -131,8 +131,8 @@ public partial class MainWindow
             if (n.Kind is ObjectKind.Image or ObjectKind.Shape || n.IsFrame) keys.AddRange(["Width", "Height"]);
             if (!n.IsGridContent && !n.IsOrganizer && n.Kind != ObjectKind.Line) keys.AddRange(["X", "Y", "Angle"]);
             if (n.Kind == ObjectKind.Image) keys.Insert(0, "ImageData");
-            if (n.Kind is ObjectKind.Text or ObjectKind.GridText) keys.InsertRange(0, ["Font", "FontSize", "Color", "Style.OutlineEnabled", "Style.OutlineColor", "Style.OutlineWidth"]);
-            if (n.Kind == ObjectKind.Text) keys.Insert(0, "Text");
+            if (n.Kind is ObjectKind.Text or ObjectKind.GridText or ObjectKind.TextFrame) keys.InsertRange(0, ["Font", "FontSize", "Color", "Style.OutlineEnabled", "Style.OutlineColor", "Style.OutlineWidth"]);
+            if (n.Kind is ObjectKind.Text or ObjectKind.TextFrame) keys.Insert(0, "Text");
             if (n.Kind is ObjectKind.Shape or ObjectKind.Line or ObjectKind.Border) keys.InsertRange(0, ["Color", "Thickness"]);
             if (n.Kind == ObjectKind.Shape) keys.Insert(0, "FillColor");
             property.ItemsSource = keys.Select(PartPropertyLabel).ToList(); property.SelectedIndex = 0;

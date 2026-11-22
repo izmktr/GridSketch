@@ -28,6 +28,12 @@ internal static class Program
             try { GridResizeChecks.Run(window); } finally { app.Shutdown(); }
             return;
         }
+        if(args.SequenceEqual(new[]{"--text-frame"}))
+        {
+            var app=new App();var window=new MainWindow();window.Show();window.UpdateLayout();
+            try { TextFrameChecks.Run(window,Path.GetTempPath()); } finally { app.Shutdown(); }
+            return;
+        }
         var temp = Path.Combine(Path.GetTempPath(), "GridSketch-check-" + Guid.NewGuid() + ".gridsketch");
         try
         {
@@ -182,6 +188,7 @@ internal static class Program
             GridStructureChecks.Run(window);
             VariableGridChecks.Run(window);
             GridResizeChecks.Run(window);
+            TextFrameChecks.Run(window,Path.GetDirectoryName(temp)!);
             StrokeIconChecks.Run(window, Path.GetDirectoryName(temp)!);
             GroupLayoutChecks.Run(window, Path.GetDirectoryName(temp)!);
             ContainerChecks.Run(window);

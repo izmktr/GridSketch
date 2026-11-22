@@ -33,6 +33,7 @@ public partial class MainWindow : Window
         Surface.MouseRightButtonDown += GridContextMenu;
         PreviewKeyDown += CanvasPickKeyDown; PreviewKeyUp += CanvasPickKeyUp;
         PreviewKeyDown += CancelGridResize;
+        PreviewKeyDown += CancelTextFrameResize;
         PreviewKeyDown += CancelLineHandle;
         PreviewKeyDown += EditorShortcutKey;
         PreviewKeyDown += GridRangeDeleteKey;
@@ -210,6 +211,7 @@ public partial class MainWindow : Window
         if (node.IsPart) PartProperties(node);
         else if (node.PartOwnerId is not null) PartOverrideList(node);
 
+        if(node.Kind==ObjectKind.TextFrame) Button("文章を編集…",()=>OpenTextFrameEditor(node));
         if (node.Kind == ObjectKind.Text) TextField("文章", node.Text, v => node.Text = v, true);
         if (node.Kind is ObjectKind.GridText or ObjectKind.CellSelection) Button("テキスト入出力…", () => OpenGridTextExchange(node));
         var sections = new List<PropertySection>();
@@ -236,7 +238,7 @@ public partial class MainWindow : Window
         Section(node.Kind switch
         {
             ObjectKind.Group => node.DisplayKindName, ObjectKind.Grid => "グリッド", ObjectKind.Border => "線の見た目",
-            ObjectKind.GridText or ObjectKind.Text => "文字", ObjectKind.CellSelection or ObjectKind.EdgeSelection => "状態",
+            ObjectKind.GridText or ObjectKind.Text or ObjectKind.TextFrame => "文字", ObjectKind.CellSelection or ObjectKind.EdgeSelection => "状態",
             ObjectKind.Image => "サイズ・配置", ObjectKind.Shape => "図形", ObjectKind.Line => "経路",
             ObjectKind.Fill => "塗り", _ => "設定"
         });
@@ -263,10 +265,12 @@ public partial class MainWindow : Window
             case ObjectKind.Fill:
                 Choice("塗る範囲", node.UseCellMargin ? "余白の内側" : "マス全体", ["マス全体", "余白の内側"], v => node.UseCellMargin = v == "余白の内側");
                 ColorField("塗り色", node.Color, v => node.Color = v);  break;
+            case ObjectKind.TextFrame:
             case ObjectKind.GridText:
             case ObjectKind.Text:
                 FontField(node);
                 Number("文字サイズ（px）", node.FontSize, v => node.FontSize = v, 1, 512); ColorField("文字色", node.Color, v => node.Color = v);
+                if(node.Kind==ObjectKind.TextFrame) { Section("文字フレーム"); TextFrameProperties(node); }
                 if (node.Kind == ObjectKind.GridText)
                 {
                     Section("マス内配置");
@@ -530,6 +534,12 @@ public partial class MainWindow : Window
         if (Surface.CleanPreview) { e.Handled = true; return; }
         var p = e.GetPosition(Surface); var node = Selected;
         if (Keyboard.Modifiers == ModifierKeys.Alt) { PickCanvasLayer(p); e.Handled = true; return; }
+        if(node.Kind==ObjectKind.TextFrame && document.Shown(node) && document.Editable(node))
+        {
+            if(e.ClickCount==2 && new TextFrameMetrics(node).Bounds.Contains(Surface.ToLocal(node,p))) { OpenTextFrameEditor(node);e.Handled=true;return; }
+            if(!cellEditMode && StartTextFrameResize(p)) {e.Handled=true;return;}
+            if(cellEditMode) {e.Handled=true;return;}
+        }
         if (cellEditMode && node.Kind == ObjectKind.Grid) { StartGridResize(p,e.ClickCount==2); e.Handled=true; return; }
         if (cellEditMode)
         {
@@ -585,6 +595,7 @@ public partial class MainWindow : Window
     private void SurfaceMove(object sender, MouseEventArgs e)
     {
         var node = Selected; var p = e.GetPosition(Surface);
+        if(textFrameHandle is not null) { if(e.LeftButton!=MouseButtonState.Pressed) FinishTextFrameResize(false);else MoveTextFrameResize(p);return; }
         if(gridResize is not null) { if(e.LeftButton!=MouseButtonState.Pressed) FinishGridResize(false); else MoveGridResize(p); return; }
         if (paintStroke is not null)
         {
@@ -599,6 +610,9 @@ public partial class MainWindow : Window
         }
         if (!Surface.CleanPreview && Keyboard.Modifiers == ModifierKeys.Alt) { UpdateCanvasPick(p); return; }
         if (altPickActive) ClearCanvasPick();
+        var frameHandle=Surface.TextFrameHandleAt(p);
+        if(Surface.HoveredTextFrameHandle!=frameHandle) { Surface.HoveredTextFrameHandle=frameHandle;Surface.Cursor=frameHandle is null?null:Cursors.SizeAll;Surface.InvalidateVisual(); }
+        if(frameHandle is not null) return;
         var resizeHandle=Surface.GridResizeAt(p);
         if(Surface.HoveredGridResize!=resizeHandle) { Surface.HoveredGridResize=resizeHandle;Surface.Cursor=resizeHandle is {} h?(h.Rows?Cursors.SizeNS:Cursors.SizeWE):null;Surface.InvalidateVisual(); }
         if(resizeHandle is not null) return;
@@ -626,15 +640,16 @@ public partial class MainWindow : Window
     }
     private void FinishDrag()
     {
+        if(textFrameHandle is not null) {FinishTextFrameResize(false);return;}
         if(gridResize is not null) { FinishGridResize(false);return; }
         string? mergeKey = lineHandleDrag is not null ? "line-handle:" + Selected.Id + ":" + lineHandleDrag.Handle : dragStart is not null ? "move:" + Selected.Id : null;
         if (dragStart is null && paintStroke is null) return; dragStart = null; paintStroke = null; paintGrid = null;
         if (dragSnapshot is { } snapshot) { try { document.CapturePartOverrides(SceneDocument.Restore(snapshot)); document.EnableParentLayouts(); document.Validate(); if (snapshot != document.Snapshot()) RecordUndo(snapshot, mergeKey); } catch { document = SceneDocument.Restore(snapshot); BreakUndoMerge(); } }
         dragSnapshot = null; dragContentOrigin = null; lineHandleDrag = null; Surface.Cursor = null; RefreshAll();
     }
-    private void SurfaceUp(object sender, MouseButtonEventArgs e) { if(gridResize is not null) MoveGridResize(e.GetPosition(Surface)); if (paintStroke is not null) paintStroke.Move(Surface.EditLocal(paintGrid!, e.GetPosition(Surface))); FinishDrag(); Surface.ReleaseMouseCapture(); }
+    private void SurfaceUp(object sender, MouseButtonEventArgs e) { if(textFrameHandle is not null) MoveTextFrameResize(e.GetPosition(Surface)); if(gridResize is not null) MoveGridResize(e.GetPosition(Surface)); if (paintStroke is not null) paintStroke.Move(Surface.EditLocal(paintGrid!, e.GetPosition(Surface))); FinishDrag(); Surface.ReleaseMouseCapture(); }
     private void SurfaceLostCapture(object sender, MouseEventArgs e) => FinishDrag();
-    private void SurfaceLeave(object sender, MouseEventArgs e) { Surface.HoveredGridResize=null; ClearCanvasPick(); Surface.HoveredCell = null; Surface.HoveredEdge = null; if (lineHandleDrag is null) { Surface.HoveredLineHandle = null; Surface.Cursor = null; } Surface.InvalidateVisual(); }
+    private void SurfaceLeave(object sender, MouseEventArgs e) { Surface.HoveredTextFrameHandle=null; Surface.HoveredGridResize=null; ClearCanvasPick(); Surface.HoveredCell = null; Surface.HoveredEdge = null; if (lineHandleDrag is null) { Surface.HoveredLineHandle = null; Surface.Cursor = null; } Surface.InvalidateVisual(); }
     private void ZoomChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (Surface is null || Viewport is null) return;
@@ -681,7 +696,7 @@ public partial class MainWindow : Window
     private void NewClick(object sender, RoutedEventArgs e) => Try(() =>
     {
         var grid = GridDialog(true); if (grid is null) return;
-        AddProjectTab(new SceneDocument { Canvas = grid });
+        AddProjectTab(new SceneDocument { Canvas = grid, TextRules=TextRuleDefaults.Load() });
     });
     private void OpenClick(object sender, RoutedEventArgs e) => Try(() =>
     {

@@ -8,7 +8,7 @@ using System.Windows.Media;
 namespace GridSketch;
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
-public enum ObjectKind { Canvas, Group, Grid, Border, GridText, Fill, Image, Text, Line, Shape, CellFrame, CellSelection, EdgeSelection }
+public enum ObjectKind { Canvas, Group, Grid, Border, GridText, Fill, Image, Text, Line, Shape, CellFrame, CellSelection, EdgeSelection, TextFrame }
 
 public sealed class Glyph
 {
@@ -114,6 +114,7 @@ public sealed class SceneObject
     public string Font { get; set; } = "Yu Gothic";
     public double FontSize { get; set; } = 28;
     public string Text { get; set; } = "テキスト";
+    public TextFrameSettings TextFrame { get; set; } = new();
     public string Alignment { get; set; } = "中央";
     public byte[]? ImageData { get; set; }
     public bool KeepImageAspectRatio { get; set; } = true;
@@ -152,13 +153,14 @@ public sealed class SceneObject
     {
         ObjectKind.Canvas => "キャンバス", ObjectKind.Group => "グループ", ObjectKind.Grid => "グリッド",
         ObjectKind.Border => "罫線", ObjectKind.CellFrame => "領域枠", ObjectKind.GridText => "グリッド文字", ObjectKind.Fill => "セル塗り",
-        ObjectKind.EdgeSelection => "辺切り替え", ObjectKind.CellSelection => "マス切り替え", ObjectKind.Image => "画像", ObjectKind.Text => "フリーテキスト", ObjectKind.Line => "ライン", _ => "図形"
+        ObjectKind.EdgeSelection => "辺切り替え", ObjectKind.CellSelection => "マス切り替え", ObjectKind.Image => "画像", ObjectKind.Text => "フリーテキスト", ObjectKind.TextFrame => "文字フレーム", ObjectKind.Line => "ライン", _ => "図形"
     };
 }
 
 public sealed partial class SceneDocument
 {
     public PdfSettings PdfExport { get; set; } = new();
+    public TextCompositionRules TextRules { get; set; } = new();
     public int Version { get; set; } = 3;
     public SceneObject Canvas { get; set; } = new() { Kind = ObjectKind.Canvas, Name = "キャンバス", Width = 800, Height = 600 };
     public static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true, MaxDepth = 128 };
@@ -418,6 +420,8 @@ public sealed partial class SceneDocument
         if (validateDefinitions) foreach (var part in Parts) part.Validate(Parts);
         if (PdfExport is null) throw new InvalidDataException("PDF出力設定が不正です。");
         PdfExport.Validate();
+        if(TextRules is null) throw new InvalidDataException("組版設定がありません。");
+        TextRules.Validate();
         if (Canvas is not null && Canvas.CanvasUnit is not ("px" or "mm")) throw new InvalidDataException("キャンバスの単位はpxまたはmmです。");
         if (Version != 3 || Canvas is null || Canvas.Kind != ObjectKind.Canvas) throw new InvalidDataException("未対応のプロジェクト形式です。");
         ValidateVisibilityPresets();
@@ -462,6 +466,7 @@ public sealed partial class SceneDocument
             }
             if (node.Kind == ObjectKind.Group && node.OrganizeOnly && (node.X != 0 || node.Y != 0 || node.Angle != 0)) throw new InvalidDataException("整理用グループは移動・回転できません。");
             if (node.Kind == ObjectKind.Group && RequiresGrid(node) && !node.OrganizeOnly) throw new InvalidDataException("グリッド依存の内容を含むグループは整理用にしてください。");
+            if(node.Kind==ObjectKind.TextFrame) { if(node.TextFrame is null) throw new InvalidDataException("文字フレームの設定がありません。"); node.TextFrame.Validate(); }
             ValidateObjectLayout(node);
             ValidateRegionFrame(node);
             ValidateCellSelection(node, node.IsStateSelector ? GridFor(node) : parent);

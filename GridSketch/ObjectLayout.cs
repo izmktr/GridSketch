@@ -99,6 +99,7 @@ public sealed partial class SceneDocument
     public static Rect OwnLayoutRect(SceneObject node)
     {
         if (node.Kind == ObjectKind.Grid) return new(0, 0, GridGeometry.For(node).Width, GridGeometry.For(node).Height);
+        if (node.Kind == ObjectKind.TextFrame) return new TextFrameMetrics(node).Bounds;
         if (node.Kind == ObjectKind.Text)
         {
             var bounds = SceneRenderer.StyledText(node, node.Text, node.Font, node.FontSize).Bounds;

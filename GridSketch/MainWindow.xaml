@@ -100,6 +100,7 @@
     <Separator/>
     <MenuItem Header="画像…" Tag="Image" Click="AddClick"/>
     <MenuItem Header="フリーテキスト" Tag="Text" Click="AddClick"/>
+    <MenuItem Header="文字フレーム" Tag="TextFrame" Click="AddClick"/>
     <MenuItem Header="ライン・矢印" Tag="Line" Click="AddClick"/>
     <MenuItem Header="図形" Tag="Shape" Click="AddClick"/>
    </MenuItem>
