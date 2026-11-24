@@ -192,9 +192,10 @@ public sealed class SceneRenderer
         if (applyLayout && node.Kind == ObjectKind.Group && node.HasLayoutFrame && !node.OrganizeOnly) localBounds.Union(SceneDocument.OwnLayoutRect(node));
         if (node.Kind == ObjectKind.Grid)
         {
-            // Reserve the full grid and configured stroke overhang even when individual edges are empty.
+            // Reserve outer-border overhang even when edges are empty. Center borders
+            // use their actual drawing bounds and need no blanket outer margin.
             var reservation = new Rect(0, 0, GridGeometry.For(node).Width, GridGeometry.For(node).Height);
-            var overhang = SceneDocument.GridMembers(node).Where(c => Document.Shown(c) && c.Kind == ObjectKind.Border).Select(c => c.Thickness / 2).DefaultIfEmpty(0).Max();
+            var overhang = SceneDocument.GridMembers(node).Where(c => Document.Shown(c) && c.Kind == ObjectKind.Border && !c.ConnectCellCenters).Select(c => c.Thickness / 2).DefaultIfEmpty(0).Max();
             reservation.Inflate(overhang, overhang); localBounds.Union(reservation);
         }
         if (recordBounds && !localBounds.IsEmpty)

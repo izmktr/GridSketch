@@ -9,6 +9,21 @@ internal static class CenterBorderChecks
 {
     public static void Run(MainWindow window, string directory)
     {
+        var sizing = new SceneDocument(); var sizingGrid=SceneDocument.CreateGrid("空のグリッド",4,3,40);sizing.Canvas.Children.Add(sizingGrid);
+        var centers=new SceneObject {Kind=ObjectKind.Border,ConnectCellCenters=true,Thickness=2,Edges=[new GridEdge(0,0,false)]};sizingGrid.Children.Add(centers);
+        var original=new SceneRenderer(sizing).OutputBounds;
+        foreach(double thickness in new[]{8d,16,32,40})
+        {
+            centers.Thickness=thickness;
+            if(new SceneRenderer(sizing).OutputBounds!=original) throw new Exception("Center lines inside the grid must not enlarge automatic canvas");
+        }
+        var outer=new SceneObject {Kind=ObjectKind.Border,Pattern="外枠",Thickness=4};sizingGrid.Children.Add(outer);
+        var framed=new SceneRenderer(sizing).OutputBounds;centers.Thickness=8;
+        if(new SceneRenderer(sizing).OutputBounds!=framed) throw new Exception("Center line width must not alter normal border reservation");
+        outer.Thickness=12;if(new SceneRenderer(sizing).OutputBounds.Width<=framed.Width) throw new Exception("Normal border width must still enlarge canvas");
+        sizingGrid.Children.Remove(outer);centers.Thickness=64;
+        if(new SceneRenderer(sizing).OutputBounds.Left>=original.Left) throw new Exception("Actual overhang of unusually thick center lines must be included");
+        centers.Edges.Clear();if(new SceneRenderer(sizing).OutputBounds!=original) throw new Exception("Empty center borders must not reserve outer space");
         var scene = new SceneDocument(); var grid = SceneDocument.CreateGrid("空のグリッド", 4, 3, 40); scene.Canvas.Children.Add(grid);
         var border = new SceneObject { Kind = ObjectKind.Border, ConnectCellCenters = true, Thickness = 8, Name = "中心罫線" }; grid.Children.Add(border);
         var stroke = new GridPaintStroke(scene, border, grid, new Point(40, 20), new GridEdge(0, 0, false));
