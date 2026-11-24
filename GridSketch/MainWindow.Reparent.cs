@@ -38,6 +38,7 @@ public partial class MainWindow
         {
             var target = document.Find(id) ?? throw new InvalidOperationException("複製先が見つかりません。");
             var copies = document.DuplicateInto(nodes, target, sourceDocument, policy.Value);
+            document.ActivePageId=document.PageFor(target)!.Id;
             selectedId = copies[0].Id; layerAnchor = selectedId;
             layerSelection.Clear(); foreach (var copy in copies) layerSelection.Add(copy.Id);
         });
@@ -53,6 +54,7 @@ public partial class MainWindow
         {
             var target = document.Find(id) ?? throw new InvalidOperationException("移動先が見つかりません。");
             document.ReparentMany(nodes, target);
+            document.ActivePageId=document.PageFor(target)!.Id;
             layerSelection.Clear(); foreach (var node in nodes) layerSelection.Add(node.Id);
         });
     }

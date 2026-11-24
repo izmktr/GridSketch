@@ -129,7 +129,7 @@ internal static class SceneChecks
         var fitted = new SceneRenderer(imageScene).Export();
         Check(Pixel(fitted, 8, 20).R == 255 && Pixel(fitted, 8, 20).G == 0 && Pixel(fitted, 7, 20).G == 255 && Pixel(fitted, 55, 43).G == 0 && Pixel(fitted, 56, 43).G == 255, "Scene image placement preserves margin and aspect ratio");
         var legacyPath = Path.Combine(directory, "legacy.gridsketch"); old.Save(legacyPath);
-        Check(SceneDocument.Load(legacyPath).Version == 3 && Document.Load(legacyPath).Version == 2, "Loading legacy projects does not overwrite them");
+        Check(SceneDocument.Load(legacyPath).Version == 4 && Document.Load(legacyPath).Version == 2, "Loading legacy projects does not overwrite them");
         // A useful sample project exercises all primary drawing types.
         var sample = new SceneDocument(); var sampleGrid = SceneDocument.CreateGrid("クロスワード", 9, 9, 56); sampleGrid.Y = 70; sample.Canvas.Children.Add(sampleGrid);
         var sampleText = sampleGrid.Children.Single(n => n.Kind == ObjectKind.GridText);

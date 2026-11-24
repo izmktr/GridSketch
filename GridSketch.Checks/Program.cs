@@ -34,6 +34,18 @@ internal static class Program
             try { TextFrameChecks.Run(window,Path.GetTempPath()); } finally { app.Shutdown(); }
             return;
         }
+        if(args.SequenceEqual(new[]{"--layer-menu"}))
+        {
+            var app=new App();var window=new MainWindow();window.Show();window.UpdateLayout();
+            try { LayerMenuChecks.Run(window); } finally { app.Shutdown(); }
+            return;
+        }
+        if(args.SequenceEqual(new[]{"--pages"}))
+        {
+            var app=new App();var window=new MainWindow();window.Show();window.UpdateLayout();
+            try { PageChecks.Run(window,Path.GetTempPath()); } finally { app.Shutdown(); }
+            return;
+        }
         if(args.SequenceEqual(new[]{"--canvas-text"}))
         {
             var app=new App();var window=new MainWindow();window.Show();window.UpdateLayout();
@@ -196,6 +208,7 @@ internal static class Program
             GridResizeChecks.Run(window);
             TextFrameChecks.Run(window,Path.GetDirectoryName(temp)!);
             CanvasTextEditChecks.Run(window,Path.GetDirectoryName(temp)!);
+            PageChecks.Run(window,Path.GetDirectoryName(temp)!);
             StrokeIconChecks.Run(window, Path.GetDirectoryName(temp)!);
             GroupLayoutChecks.Run(window, Path.GetDirectoryName(temp)!);
             ContainerChecks.Run(window);
@@ -208,7 +221,8 @@ internal static class Program
             GridCoordinateChecks.Run(window, Path.GetDirectoryName(temp)!);
             LineCoordinateChecks.Run(window, Path.GetDirectoryName(temp)!);
             PropertySectionChecks.Run(window, Path.GetDirectoryName(temp)!);
-            window.Close(); app.Shutdown();
+            // Tests deliberately leave edited tabs; shutdown must not open save prompts.
+            app.Shutdown();
             Console.WriteLine("All checks passed.");
         }
         finally { if (File.Exists(temp)) File.Delete(temp); }

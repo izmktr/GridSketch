@@ -23,9 +23,10 @@ public partial class MainWindow
     {
         CommitPropertyEdit(); FinishDrag();
         if (!gridComposing && GridInput.Text.Length > 0 && CanTypeInGrid) CommitGridInput(GridInput.Text);
+        var pages=ChooseExportPages();if(pages is null) return;
         var dialog = new SaveFileDialog { Filter = "PDF文書|*.pdf", DefaultExt = ".pdf", FileName = System.IO.Path.GetFileNameWithoutExtension(path ?? "無題") + ".pdf" };
         if (dialog.ShowDialog(this) != true) return;
-        PdfExporter.Save(document, dialog.FileName); Status.Text = "PDFを書き出しました。";
+        PdfExporter.Save(document, dialog.FileName,pages); Status.Text = "PDFを書き出しました。";
     });
     private void ExportSettingsClick(object sender, RoutedEventArgs e)
     {

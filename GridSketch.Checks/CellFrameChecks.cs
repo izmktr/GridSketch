@@ -35,7 +35,7 @@ internal static class CellFrameChecks
         if (SceneDocument.FramedCells(frame, grid).Count() != 6) throw new Exception("All-cell resize failed");
         var restored = SceneDocument.Restore(scene.Snapshot()); restored.Validate();
         if (restored.Canvas.Children[0].MarginY != 7 || restored.Canvas.Children[0].Margin != 3) throw new Exception("Separate margins not saved");
-        var legacyJson = JsonNode.Parse(scene.Snapshot())!; legacyJson["Canvas"]!["Children"]![0]!.AsObject().Remove("MarginY");
+        var legacyJson = JsonNode.Parse(scene.Snapshot())!; legacyJson["Pages"]![0]!["Canvas"]!["Children"]![0]!.AsObject().Remove("MarginY");
         if (SceneDocument.Restore(legacyJson.ToJsonString()).Canvas.Children[0].MarginY != 3) throw new Exception("Legacy margin fallback failed");
         var sample = new SceneDocument(); var puzzle = SceneDocument.CreateGrid("独立マス", 7, 5, 40); puzzle.Margin = 3; puzzle.MarginY = 2; sample.Canvas.Children.Add(puzzle);
         int[] top = [0, 1, 1, 0, 0, 0, 1], bottom = [4, 4, 3, 4, 3, 4, 3];

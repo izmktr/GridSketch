@@ -26,7 +26,7 @@ public partial class MainWindow
         var reset = resetPropertyEditor; resetPropertyEditor = null;
         updatingProperty = true;
         try { reset?.Invoke(); } finally { updatingProperty = false; }
-        if (before is not null && before != document.Snapshot()) RecordUndo(before, mergeKey);
+        if (before is not null && before != document.Snapshot()) {RecordUndo(before, mergeKey);RefreshPages();}
     }
 
     private void RestorePropertySnapshot(string snapshot)

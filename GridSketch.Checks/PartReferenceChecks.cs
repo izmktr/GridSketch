@@ -44,7 +44,7 @@ internal static class PartReferenceChecks
         Check(!Text(first).Visible && Text(second).Visible, "Preset visibility survives part resolution during export");
         doc.ApplyVisibility(null);
         var raw = JsonNode.Parse(doc.Snapshot())!;
-        Check(raw["Canvas"]!["Children"]![0]!["Children"]!.AsArray().Count == 0, "Instances persist references without cached children");
+        Check(raw["Pages"]![0]!["Canvas"]!["Children"]![0]!["Children"]!.AsArray().Count == 0, "Instances persist references without cached children");
         string file = Path.Combine(directory, "part-references.gridsketch"); doc.Save(file);
         var loaded = SceneDocument.Load(file);
         Check(loaded.Snapshot() == doc.Snapshot() && Text(loaded.Find(first.Id)!).FontSize == 43, "References, published fields and overrides round-trip");

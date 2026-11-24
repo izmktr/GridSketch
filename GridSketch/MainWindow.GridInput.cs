@@ -184,6 +184,6 @@ public partial class MainWindow
 
     private void GridInputLostFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        gridComposing = false; GridInput.Clear(); GridInput.Visibility = Visibility.Collapsed;
+        gridComposing = false; GridInput.Clear(); GridInput.Visibility = Visibility.Collapsed; RefreshPages();
     }
 }

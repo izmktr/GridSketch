@@ -25,11 +25,12 @@ public partial class MainWindow : Window
     private string? dragSnapshot;
     private SceneObject? dragContentOrigin;
     private SceneObject Selected => document.Find(selectedId) ?? document.Canvas;
-    private bool Dirty => savedState != document.Snapshot();
+    private bool Dirty => !document.MatchesContent(savedState);
     public MainWindow()
     {
         InitializeComponent();
         InitializeCanvasTextEditing();
+        PreviewKeyDown += PageShortcut;
         Layers.PreviewMouseDown += LayerMouseDown;
         Surface.MouseRightButtonDown += GridContextMenu;
         PreviewKeyDown += CanvasPickKeyDown; PreviewKeyUp += CanvasPickKeyUp;
@@ -67,11 +68,13 @@ public partial class MainWindow : Window
         if (document.Snapshot() != before) RememberUndo(before);
         Surface.Preview = []; Surface.HoveredEdge = null; RefreshAll(); Status.Text = "変更しました。Ctrl+Sで保存できます。";
     });
-    private void Undo() { CommitPropertyEdit(); BreakUndoMerge(); if (undo.Count == 0) return; redo.Push(document.Snapshot()); document = SceneDocument.Restore(undo.Pop()); RefreshAll(); }
-    private void Redo() { CommitPropertyEdit(); BreakUndoMerge(); if (redo.Count == 0) return; undo.Push(document.Snapshot()); document = SceneDocument.Restore(redo.Pop()); RefreshAll(); }
+    private void Undo() { CommitPropertyEdit(); BreakUndoMerge(); if (undo.Count == 0) return; redo.Push(document.Snapshot()); RestoreHistoryPage(undo.Pop()); }
+    private void Redo() { CommitPropertyEdit(); BreakUndoMerge(); if (redo.Count == 0) return; undo.Push(document.Snapshot()); RestoreHistoryPage(redo.Pop()); }
     private void RefreshAll()
     {
-        CommitPropertyEdit(); document.EnableParentLayouts(); refreshing = true; SyncLayerSelection();
+        CommitPropertyEdit(); document.EnableParentLayouts(); refreshing = true;
+        if(document.Find(selectedId) is not {} pageSelection || document.PageFor(pageSelection)?.Id!=document.ActivePageId) {selectedId=document.Canvas.Id;layerSelection.Clear();}
+        SyncLayerSelection();
         if (Surface.Selected?.Id != Selected.Id) { Surface.ActiveCell = null; Surface.RangeEnd = null; }
         var selectedGrid = document.GridFor(Selected);
         if (!document.Shown(Selected) || selectedGrid is null || Surface.ActiveCell is { } cell && (cell.Column >= selectedGrid.Columns || cell.Row >= selectedGrid.Rows)) { Surface.ActiveCell = null; Surface.RangeEnd = null; }
@@ -84,7 +87,7 @@ public partial class MainWindow : Window
             AttachLayerMenu(item);
             foreach (var child in node.Children) item.Items.Add(Item(child)); if (node == Selected) item.IsSelected = true; return item;
         }
-        Layers.Items.Add(Item(document.Canvas)); refreshing = false; PaintLayerSelection(); BuildProperties(); UpdateTabHeaders();
+        Layers.Items.Add(Item(document.Canvas)); refreshing = false; PaintLayerSelection(); BuildProperties(); UpdateTabHeaders(); RefreshPages();
         Title = $"{(Dirty ? "* " : "")}{(path is null ? "無題" : Path.GetFileName(path))} — GridSketch"; CommandManager.InvalidateRequerySuggested();
     }
     private void LayerSelected(object sender, RoutedPropertyChangedEventArgs<object> e)
@@ -233,7 +236,7 @@ public partial class MainWindow : Window
         if (node.Kind == ObjectKind.Canvas)
         {
             Section("キャンバス");
-            CanvasSettings(Properties, node, Surface.Renderer!.OutputBounds);
+            PagePaperProperties(node);
         }
         else if (node.Kind != ObjectKind.Line && !gridCoordinates && !node.IsGridContent && !(node.Kind == ObjectKind.Group && node.OrganizeOnly)) { Section("位置・回転"); Pair(document.SelectionOwner(node)?.UseCellLayout == true ? "位置 X（ずらし量）" : "位置 X（px）", node.X, v => node.X = v, document.SelectionOwner(node)?.UseCellLayout == true ? "位置 Y（ずらし量）" : "位置 Y（px）", node.Y, v => node.Y = v); Number("回転（度 / オブジェクト中央）", node.Angle, v => node.Angle = v); }
         Section(node.Kind switch
@@ -735,8 +738,22 @@ public partial class MainWindow : Window
     }
     private void ExportClick(object sender, RoutedEventArgs e) => Try(() =>
     {
-        var dialog = new SaveFileDialog { Filter = "PNG画像|*.png", DefaultExt = ".png", FileName = Path.GetFileNameWithoutExtension(path ?? "無題") + ".png" }; if (dialog.ShowDialog(this) != true) return;
-        var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(new SceneRenderer(document).Export(1))); using var stream = new MemoryStream(); encoder.Save(stream); File.WriteAllBytes(dialog.FileName, stream.ToArray()); Status.Text = "PNGを書き出しました。";
+        FinishPageInput();var pages=ChooseExportPages();if(pages is null) return;
+        if(pages.Count>1)
+        {
+            var folder=new OpenFolderDialog {Title="PNGの出力先フォルダー"};
+            if(folder.ShowDialog(this)!=true) return;
+            var jobs=pages.Select(id=>new BatchExportItem(Path.GetFileNameWithoutExtension(path??"無題")+"_"+(document.Pages.FindIndex(p=>p.Id==id)+1).ToString("D3"),document.ForPage(id))).ToList();
+            var results=BatchExporter.Export(jobs,folder.FolderName,"PNG",currentPageOnly:true);
+            var errors=results.Where(r=>r.Error is not null).ToList();
+            if(errors.Count>0) throw new InvalidOperationException(string.Join("\n",errors.Select(r=>r.Name+"："+r.Error)));
+        }
+        else
+        {
+            var dialog = new SaveFileDialog { Filter = "PNG画像|*.png", DefaultExt = ".png", FileName = Path.GetFileNameWithoutExtension(path ?? "無題") + ".png" }; if (dialog.ShowDialog(this) != true) return;
+            var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(new SceneRenderer(document.ForPage(pages[0])).Export(1))); using var stream = new MemoryStream(); encoder.Save(stream); File.WriteAllBytes(dialog.FileName, stream.ToArray());
+        }
+        Status.Text = "PNGを書き出しました。";
     });
     private void WindowClosing(object? sender, CancelEventArgs e) => e.Cancel = !CanCloseAllTabs();
 }

@@ -17,14 +17,14 @@ internal static class LayerMenuChecks
         var group = new SceneObject { Kind = ObjectKind.Group, X = 40, Y = 60, Angle = 30 };
         var shape = new SceneObject { Kind = ObjectKind.Shape, X = 15, Y = 25, Angle = 20 };
         group.Children.Add(shape); scene.Canvas.Children.Add(group);
-        Set("document", scene); Set("selectedId", scene.Canvas.Id); Call("RefreshAll");
+        Call("AddProjectTab", scene, null!); Set("selectedId", scene.Canvas.Id); Call("RefreshAll"); window.UpdateLayout();
         var layers = (TreeView)window.FindName("Layers");
         var item = (TreeViewItem)((TreeViewItem)((TreeViewItem)layers.Items[0]).Items[0]).Items[0];
         item.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Right) { RoutedEvent = UIElement.MouseRightButtonDownEvent });
         Check((string)typeof(MainWindow).GetField("selectedId", flags)!.GetValue(window)! == shape.Id, "Right click selects the clicked layer without selecting its parent");
         var popup = item.ContextMenu;
         Check(popup.Items.Count > 0, "Context menu is populated before opening");
-        window.Activate(); item.Focus();
+        window.UpdateLayout(); window.Activate(); item.Focus();
         popup.PlacementTarget = item; popup.IsOpen = true;
         var frame = new DispatcherFrame();
         window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => frame.Continue = false));

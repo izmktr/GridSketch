@@ -39,30 +39,30 @@ public sealed class PdfExporter
             ? new Size(canvas.Width * 72 / 25.4, canvas.Height * 72 / 25.4)
             : new Size(renderer.OutputBounds.Width * 72 / canvas.Dpi, renderer.OutputBounds.Height * 72 / canvas.Dpi);
     }
-    public static void Save(SceneDocument document, string path)
+    public static void Save(SceneDocument document, string path, IReadOnlyList<string>? pageIds = null)
     {
-        document.Validate(); var exporter = new PdfExporter(document.PdfExport);
-        if (document.PdfExport.PrintCompany && document.Canvas.AutoSize)
+        document.Validate();
+        pageIds ??= document.Pages.Select(p=>p.Id).ToList();
+        if(pageIds.Count==0 || pageIds.Any(id=>!document.Pages.Any(p=>p.Id==id))) throw new InvalidOperationException("出力するページを選択してください。");
+        var exporter = new PdfExporter(document.PdfExport);
+        if (document.PdfExport.PrintCompany && document.Pages.Where(p=>pageIds.Contains(p.Id)).Any(p=>p.Canvas.AutoSize))
             throw new InvalidOperationException("「印刷所へ入稿」の出力では、キャンバスを固定サイズにして仕上がり寸法を指定してください。");
         bool cmyk = document.PdfExport.PrintCompany && document.PdfExport.ConvertToCmyk;
         if (cmyk && document.PdfExport.ProfileData is null)
             throw new InvalidOperationException("エクスポート設定でCMYKのICCプロファイルを選択してください。");
         var converter = cmyk ? new PdfColorConverter(document.PdfExport.ProfileData!) : null;
         exporter.colorConverter = converter;
-        var bytes = exporter.Build(new SceneRenderer(document));
+        var renderers=pageIds.Select(id=>new SceneRenderer(document.ForPage(id))).ToList();
+        if(document.PdfExport.PrintCompany && renderers.Select(PageSize).Distinct().Count()>1) throw new InvalidOperationException("印刷所へ入稿するページの用紙サイズを統一してください。");
+        var bytes = exporter.Build(renderers);
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try { File.WriteAllBytes(temporary, bytes); File.Move(temporary, path, true); }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
-    private byte[] Build(SceneRenderer renderer)
+    private byte[] Build(IReadOnlyList<SceneRenderer> renderers)
     {
-        var size = PageSize(renderer); var bounds = renderer.OutputBounds;
-        double bleed = settings.PrintCompany ? settings.BleedMm * 72 / 25.4 : 0;
-        double marks = settings.PrintCompany && settings.CropMarks ? 8 * 72 / 25.4 : 0;
-        double inset = bleed + marks;
-        var paper = new Size(size.Width + 2 * inset, size.Height + 2 * inset);
-        if (paper.Width > 14400 || paper.Height > 14400) throw new InvalidOperationException("PDFの用紙は各辺5080mm以下にしてください。キャンバスのサイズまたはdpiを調整してください。");
-        Add("<< /Type /Catalog /Pages 2 0 R >>"); Add("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"); Add("");
+        Add("<< /Type /Catalog /Pages 2 0 R >>"); Add("");
+        var pageObjects=new List<int>();
         string colorResources = "";
         if (colorConverter is not null)
         {
@@ -73,6 +73,17 @@ public sealed class PdfExporter
             int intent = Add($"<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier {name} /Info {name} /DestOutputProfile {profile} 0 R >>");
             objects[0] = Encoding.ASCII.GetBytes($"<< /Type /Catalog /Pages 2 0 R /OutputIntents [{intent} 0 R] >>");
         }
+        foreach(var renderer in renderers)
+        {
+        content.Clear();alphas.Clear();images.Clear();
+        int pageObject=Add("");pageObjects.Add(pageObject);
+        var size = PageSize(renderer); var bounds = renderer.OutputBounds;
+        double bleed = settings.PrintCompany ? settings.BleedMm * 72 / 25.4 : 0;
+        double marks = settings.PrintCompany && settings.CropMarks ? 8 * 72 / 25.4 : 0;
+        double inset = bleed + marks;
+        var paper = new Size(size.Width + 2 * inset, size.Height + 2 * inset);
+        if (paper.Width > 14400 || paper.Height > 14400) throw new InvalidOperationException("PDFの用紙は各辺5080mm以下にしてください。キャンバスのサイズまたはdpiを調整してください。");
+
         var pageTransform = new Matrix(size.Width / bounds.Width, 0, 0, -size.Height / bounds.Height, inset - bounds.X * size.Width / bounds.Width, inset + size.Height + bounds.Y * size.Height / bounds.Height);
         var bleedBounds = bounds;
         bleedBounds.Inflate(bleed * bounds.Width / size.Width, bleed * bounds.Height / size.Height);
@@ -100,7 +111,9 @@ public sealed class PdfExporter
         int commands = Stream("/Filter /FlateDecode", Deflate(Encoding.ASCII.GetBytes(content.ToString())));
         var resources = $"/ExtGState << {string.Join(" ", alphas.Select(pair => $"/A{pair.Key} {pair.Value} 0 R"))} >> /XObject << {string.Join(" ", images.Select((id, i) => $"/I{i} {id} 0 R"))} >>";
         string boxes = settings.PrintCompany ? $"/TrimBox [{N(inset)} {N(inset)} {N(inset + size.Width)} {N(inset + size.Height)}] /BleedBox [{N(marks)} {N(marks)} {N(paper.Width - marks)} {N(paper.Height - marks)}]" : "";
-        objects[2] = Encoding.ASCII.GetBytes($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {N(paper.Width)} {N(paper.Height)}] {boxes} /Resources << {resources} {colorResources} >> /Contents {commands} 0 R /Group << /Type /Group /S /Transparency /CS {imageColorSpace} >> >>");
+        objects[pageObject-1] = Encoding.ASCII.GetBytes($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {N(paper.Width)} {N(paper.Height)}] {boxes} /Resources << {resources} {colorResources} >> /Contents {commands} 0 R /Group << /Type /Group /S /Transparency /CS {imageColorSpace} >> >>");
+        }
+        objects[1]=Encoding.ASCII.GetBytes($"<< /Type /Pages /Kids [{string.Join(" ",pageObjects.Select(id=>$"{id} 0 R"))}] /Count {pageObjects.Count} >>");
         using var output = new MemoryStream();
         void Write(string s) => output.Write(Encoding.ASCII.GetBytes(s));
         Write("%PDF-1.4\n%GridSketch\n"); var offsets = new List<long> { 0 };

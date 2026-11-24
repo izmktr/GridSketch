@@ -99,7 +99,7 @@ public partial class MainWindow
             CompleteCanvasComposition();var before=canvasTextBefore;canvasText=null;canvasTextBefore=null;canvasTextQueued=false;Surface.TextEdit=null;
             canvasCaretTimer.Stop();canvasTextSelecting=false;Surface.ReleaseMouseCapture();CanvasTextInput.Visibility=Visibility.Collapsed;
             clearingCanvasInput=true;CanvasTextInput.Clear();clearingCanvasInput=false;
-            if(before is not null && before!=document.Snapshot()) RecordUndo(before,null);
+            if(before is not null && before!=document.Snapshot()) {RecordUndo(before,null);RefreshPages();}
             BreakUndoMerge();Surface.Cursor=null;Status.Text="文字編集を終了しました。";Surface.InvalidateVisual();UpdateTabHeaders();CommandManager.InvalidateRequerySuggested();
         }
         finally {endingCanvasText=false;}

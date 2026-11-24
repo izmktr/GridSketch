@@ -101,7 +101,7 @@ public sealed partial class SceneDocument
             node.Children = [Reuse(desired)];
             chain.Remove(definition.Id);
         }
-        Resolve(Canvas, []);
+        foreach(var page in Pages) Resolve(page.Canvas, []);
     }
 
     public void CapturePartOverrides(SceneDocument before, bool force = false)

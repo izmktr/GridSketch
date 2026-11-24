@@ -35,7 +35,7 @@ internal static class WindowChecks
             node.AsObject().Remove("LayerExpanded");
             foreach (var child in node["Children"]!.AsArray()) RemoveExpansion(child!);
         }
-        RemoveExpansion(oldJson["Canvas"]!);
+        RemoveExpansion(oldJson["Pages"]![0]!["Canvas"]!);
         File.WriteAllText(layerFile, oldJson.ToJsonString()); Call("CloseTabClick", window, new RoutedEventArgs()); Call("OpenProject", layerFile);
         if (!Root().IsExpanded || !GridItem().IsExpanded) throw new Exception("Old project did not default to expanded layers");
         Console.WriteLine("PASS: Layer expansion saved and restored, including collapsed root and old-file defaults");

@@ -23,12 +23,13 @@ public static class BatchExporter
         return new(jobs, excluded);
     }
 
-    public static IReadOnlyList<BatchExportResult> Export(IEnumerable<BatchExportItem> items, string folder, string format)
+    public static IReadOnlyList<BatchExportResult> Export(IEnumerable<BatchExportItem> items, string folder, string format, bool currentPageOnly = false)
     {
         if (format is not ("PNG" or "PDF")) throw new ArgumentException("出力形式を選択してください。");
         if (!Directory.Exists(folder)) throw new DirectoryNotFoundException("出力先フォルダを選択してください。");
         folder = System.IO.Path.GetFullPath(folder);
         var results = new List<BatchExportResult>();
+        if(format=="PNG" && !currentPageOnly) items=items.SelectMany(item=>item.Document.Pages.Count==1 ? new[]{item} : item.Document.Pages.Select((p,i)=>item with {Name=item.Name+"_"+(i+1).ToString("D3"),Document=item.Document.ForPage(p.Id)}));
         foreach (var item in items)
         {
             string outputName = item.PresetName is null ? item.Name : item.Name + "_" + item.PresetName;

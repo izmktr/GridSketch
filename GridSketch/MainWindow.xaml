@@ -78,6 +78,8 @@
    </MenuItem>
    <MenuItem x:Name="ViewDocumentMenu" Header="表示(_V)">
     <MenuItem Header="表示確認…" Click="DisplayPreviewClick"/>
+    <MenuItem x:Name="PagesPanelMenu" Header="ページ一覧" IsCheckable="True" IsChecked="True" Click="PagesPanelClick"/>
+    <MenuItem Header="共通の用紙設定…" Click="CommonPaperClick"/>
    </MenuItem>
    <MenuItem x:Name="AddDocumentMenu" Header="追加(_A)">
     <MenuItem Header="グリッド…" Tag="Grid" Click="AddClick"/>
@@ -151,8 +153,21 @@
   <Grid>
    <ScrollViewer x:Name="StartScreen" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="StartContent" MaxWidth="960" Margin="40,32"/></ScrollViewer>
   <Grid x:Name="EditorArea">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="5"/><ColumnDefinition Width="370" MinWidth="300"/></Grid.ColumnDefinitions>
-   <ScrollViewer x:Name="Viewport" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="#8191A3"
+   <Grid.ColumnDefinitions><ColumnDefinition x:Name="PagesColumn" Width="180"/><ColumnDefinition x:Name="PagesSplitterColumn" Width="5"/><ColumnDefinition Width="*"/><ColumnDefinition Width="5"/><ColumnDefinition Width="370" MinWidth="300"/></Grid.ColumnDefinitions>
+   <DockPanel x:Name="PagesPanel" Background="White" Margin="0">
+    <TextBlock DockPanel.Dock="Top" Text="ページ" FontSize="18" FontWeight="Bold" Margin="12,8"/>
+    <Button x:Name="AddPageButton" DockPanel.Dock="Bottom" Content="＋ ページを追加" Click="AddPageClick" Margin="8"/>
+    <ListBox x:Name="PagesList" BorderThickness="0" SelectionChanged="PageSelected" AllowDrop="True" PreviewMouseLeftButtonDown="PageDragStart" PreviewMouseMove="PageDragMove" Drop="PageDrop" DragOver="PageDragOver" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+     <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="2"><ContentPresenter/></Border></ControlTemplate></Setter.Value></Setter>
+      <Setter Property="BorderThickness" Value="2"/><Setter Property="Margin" Value="3,1"/>
+      <Style.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#DBEAFE"/><Setter Property="BorderBrush" Value="#1457A6"/></Trigger></Style.Triggers>
+     </Style></ListBox.ItemContainerStyle>
+    </ListBox>
+   </DockPanel>
+   <GridSplitter x:Name="PagesSplitter" Grid.Column="1" HorizontalAlignment="Stretch" Background="#CCD4DE"/>
+
+   <ScrollViewer Grid.Column="2" x:Name="Viewport" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="#8191A3"
     PreviewMouseDown="ViewportMouseDown" PreviewMouseMove="ViewportMouseMove" PreviewMouseUp="ViewportMouseUp" LostMouseCapture="ViewportLostCapture" PreviewMouseWheel="ViewportMouseWheel">
     <Grid>
      <local:SceneSurface x:Name="Surface" HorizontalAlignment="Left" VerticalAlignment="Top" MouseLeftButtonDown="SurfaceDown" MouseMove="SurfaceMove" MouseLeftButtonUp="SurfaceUp" MouseLeave="SurfaceLeave" LostMouseCapture="SurfaceLostCapture"/>
@@ -162,8 +177,8 @@
      </Canvas>
     </Grid>
    </ScrollViewer>
-   <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="#CCD4DE"/>
-   <Grid Grid.Column="2" Background="White">
+   <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch" Background="#CCD4DE"/>
+   <Grid Grid.Column="4" Background="White">
     <Grid.RowDefinitions><RowDefinition Height="280" MinHeight="160"/><RowDefinition Height="5"/><RowDefinition Height="*"/></Grid.RowDefinitions>
     <DockPanel Margin="10">
      <TextBlock DockPanel.Dock="Top" Text="レイヤー" FontSize="18" FontWeight="Bold" Margin="4,0,0,8"/>

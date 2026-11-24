@@ -6,7 +6,7 @@ public sealed partial class SceneDocument
 {
     public string? DuplicateSelectionError(IReadOnlyList<SceneObject> nodes)
     {
-        if (nodes.Count == 0 || nodes.Any(n => n == Canvas || Find(n.Id) != n)) return "キャンバスは複製できません。";
+        if (nodes.Count == 0 || nodes.Any(n => n.Kind == ObjectKind.Canvas || Find(n.Id) != n)) return "キャンバスは複製できません。";
         if (nodes.Any(n => n.PartOwnerId is not null)) return "パーツの子を複製するには独立化してください。";
         if (nodes.Any(n => Parent(n) != Parent(nodes[0]))) return "同じ親を持つレイヤーを選択してください。";
         return null;

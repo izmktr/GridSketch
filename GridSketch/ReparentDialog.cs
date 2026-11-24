@@ -60,7 +60,7 @@ public sealed class ReparentDialog : Window
             SelectedParentId = null; move.IsEnabled = false; selectedPath.Text = "";
             tree.Items.Clear();
             targets = (duplicate ? SelectedDocument.DuplicateTargets(sources, document) : document.ReparentTargets(sources)).ToDictionary(n => n.Id);
-            Add(SelectedDocument.Canvas, tree, "");
+            foreach(var page in SelectedDocument.Pages) Add(page.Canvas, tree, $"{SelectedDocument.Pages.IndexOf(page)+1} {page.Name} / ");
             if (targets.Count == 0) selectedPath.Text = duplicate ? "複製可能な親がありません。" : "移動可能な親がありません。";
         }
         if (duplicate && documents is { Count: > 1 })

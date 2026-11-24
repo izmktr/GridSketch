@@ -17,6 +17,7 @@ public partial class MainWindow
         public double Zoom = 1;
         public Point Center;
         public bool AutoMode = true;
+        public readonly Dictionary<string,PageView> PageViews=[];
         public bool HasView, CellMode = true, TextVertical, TextInCell, InputStopped;
         public string? Anchor;
         public CellPosition? Cell, Range;
@@ -88,7 +89,7 @@ public partial class MainWindow
             foreach (var tab in editorTabs)
             {
                 var scene = tab == activeTab ? document : tab.Document;
-                bool dirty = scene.Snapshot() != (tab == activeTab ? savedState : tab.Saved);
+                bool dirty = !scene.MatchesContent(tab == activeTab ? savedState : tab.Saved);
                 string? file = tab == activeTab ? path : tab.Path;
                 string name = tab.Owner is not null ? "部品：" + tab.Name : file is null ? "無題" : System.IO.Path.GetFileName(file);
                 var header = new StackPanel { Orientation = Orientation.Horizontal };

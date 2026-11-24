@@ -78,7 +78,7 @@ public sealed class VisibilityPresetDialog : Window
             var item = new TreeViewItem { Header = check, IsExpanded = true }; parent.Items.Add(item);
             foreach (var child in node.Children) Add(child, item);
         }
-        foreach (var node in document.Canvas.Children) Add(node, tree);
+        foreach(var page in document.Pages) {var root=new TreeViewItem {Header=$"{document.Pages.IndexOf(page)+1} {page.Name}",IsExpanded=true};tree.Items.Add(root);foreach(var node in page.Canvas.Children) Add(node,root); }
     }
 
     public static string? AskName(Window owner, string title, string initial = "")

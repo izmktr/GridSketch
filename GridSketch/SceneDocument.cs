@@ -161,16 +161,17 @@ public sealed partial class SceneDocument
 {
     public PdfSettings PdfExport { get; set; } = new();
     public TextCompositionRules TextRules { get; set; } = new();
-    public int Version { get; set; } = 3;
-    public SceneObject Canvas { get; set; } = new() { Kind = ObjectKind.Canvas, Name = "キャンバス", Width = 800, Height = 600 };
+    public int Version { get; set; } = 4;
+
     public static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true, MaxDepth = 128 };
     public string Snapshot() => JsonSerializer.Serialize(this, JsonOptions);
     public static SceneDocument Restore(string json)
     {
         var scene = JsonSerializer.Deserialize<SceneDocument>(json, JsonOptions) ?? throw new InvalidDataException("空のプロジェクトです。");
-        scene.ResolveParts(); return scene;
+        if(scene.Version==3) scene.Version=4;
+        scene.NormalizePages(); scene.ResolveParts(); return scene;
     }
-    public IEnumerable<SceneObject> All() => Walk(Canvas);
+    public IEnumerable<SceneObject> All() => Pages.SelectMany(p=>Walk(p.Canvas));
     private static IEnumerable<SceneObject> Walk(SceneObject node)
     {
         yield return node;
@@ -209,7 +210,7 @@ public sealed partial class SceneDocument
     public void Reparent(SceneObject node, SceneObject target)
     {
         if (node.PartOwnerId is not null || !PartStructureEditable(target)) throw new InvalidOperationException("パーツの構造は定義側で編集してください。");
-        if (node == Canvas || !target.IsContainer || node == target || Walk(node).Contains(target)) throw new InvalidOperationException("この親には移動できません。");
+        if (node.Kind == ObjectKind.Canvas || !target.IsContainer || node == target || Walk(node).Contains(target)) throw new InvalidOperationException("この親には移動できません。");
         if (node.Kind == ObjectKind.Line && node.PointLine)
         {
             if (ContainerOperationError(d => d.ReparentPointLine(d.Find(node.Id)!, d.Find(target.Id)!)) is { } lineError)
@@ -422,8 +423,10 @@ public sealed partial class SceneDocument
         PdfExport.Validate();
         if(TextRules is null) throw new InvalidDataException("組版設定がありません。");
         TextRules.Validate();
+        if(CommonPaper is not null) { if(CommonPaper.Children.Count!=0) throw new InvalidDataException("共通の用紙設定にオブジェクトは格納できません。"); new SceneDocument {Canvas=CommonPaper}.Validate(false); }
+        NormalizePages();
         if (Canvas is not null && Canvas.CanvasUnit is not ("px" or "mm")) throw new InvalidDataException("キャンバスの単位はpxまたはmmです。");
-        if (Version != 3 || Canvas is null || Canvas.Kind != ObjectKind.Canvas) throw new InvalidDataException("未対応のプロジェクト形式です。");
+        if (Version != 4 || Canvas is null || Canvas.Kind != ObjectKind.Canvas) throw new InvalidDataException("未対応のプロジェクト形式です。");
         ValidateVisibilityPresets();
         var ids = new HashSet<string>();
         void Check(SceneObject node, SceneObject? parent, int depth)
@@ -473,7 +476,7 @@ public sealed partial class SceneDocument
             if (node.ImageData is not null) _ = Document.DecodeImage(node.ImageData);
             foreach (var child in node.Children) Check(child, node, depth + 1);
         }
-        Check(Canvas, null, 0);
+        foreach(var page in Pages) { if(page.Canvas.Kind!=ObjectKind.Canvas || page.Canvas.CanvasUnit is not ("px" or "mm")) throw new InvalidDataException("ページのキャンバス設定が不正です。"); Check(page.Canvas, null, 0); }
     }
 
     public void Save(string path)
