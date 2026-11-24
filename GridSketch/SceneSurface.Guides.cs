@@ -6,7 +6,8 @@ namespace GridSketch;
 public sealed partial class SceneSurface
 {
     public string GuideMode { get; set; } = "自動";
-    public bool CleanPreview { get; set; }
+    private bool temporaryCleanPreview;
+    public bool CleanPreview { get => temporaryCleanPreview || GuideMode == "非表示"; set => temporaryCleanPreview = value; }
     public CellPosition? HoveredCell { get; set; }
 
     public IEnumerable<SceneObject> GuideGrids()

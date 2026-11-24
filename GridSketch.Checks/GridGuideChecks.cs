@@ -31,6 +31,22 @@ internal static class GridGuideChecks
         Check(Pixels(export).SequenceEqual(Pixels(surface.Renderer.Export())) && doc.Snapshot() == snapshot,
             "Guides and preview must not change exports or document state");
         surface.CleanPreview = false;
+        surface.Selected=grid;surface.ShowSelectionBounds=true;
+        surface.Measure(new Size(surface.Width,surface.Height));surface.Arrange(new Rect(0,0,surface.Width,surface.Height));
+        byte[] Screen()
+        {
+            surface.InvalidateVisual();surface.UpdateLayout();
+            var image=new RenderTargetBitmap((int)Math.Ceiling(surface.Width),(int)Math.Ceiling(surface.Height),96,96,PixelFormats.Pbgra32);image.Render(surface);return Pixels(image);
+        }
+        surface.CleanPreview=true;var f8=Screen();surface.CleanPreview=false;surface.GuideMode="非表示";
+        Check(surface.CleanPreview && f8.SequenceEqual(Screen()),"Guide off must render exactly like F8, including selection outlines");
+        surface.ShowSelectionBounds=false;
+        Check(surface.ResizableGrid is null,"Hidden guides must not expose resize handles");
+        surface.CleanPreview=true;surface.CleanPreview=false;
+        Check(surface.CleanPreview,"Releasing F8 must preserve guide-off state");
+        surface.CleanPreview=true;surface.GuideMode="常に表示";Check(surface.CleanPreview,"Changing guide mode while F8 is held must preserve temporary preview");
+        surface.CleanPreview=false;Check(!surface.CleanPreview,"Releasing F8 restores the selected visible guide mode");
+        surface.Selected=border;surface.GuideMode="自動";
         var viewport = new System.Windows.Controls.ScrollViewer { Content = surface, HorizontalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto };
         var host = new Window { Width = 500, Height = 420, Content = viewport, Owner = window, ShowInTaskbar = false };
         host.Show(); host.UpdateLayout();
@@ -44,6 +60,13 @@ internal static class GridGuideChecks
         var live = (SceneSurface)window.FindName("Surface");
         Check(live.CleanPreview && ((UIElement)window.FindName("GridInput")).Opacity == 0, "Preview must hide the text editor as well as overlays");
         method.Invoke(window, [false]); Check(!live.CleanPreview, "Releasing preview must restore editing overlays");
+        var change=typeof(MainWindow).GetMethod("GuideModeChanged",BindingFlags.Instance|BindingFlags.NonPublic)!;
+        var combo=new System.Windows.Controls.ComboBox();var off=new System.Windows.Controls.ComboBoxItem{Content="非表示"};var automatic=new System.Windows.Controls.ComboBoxItem{Content="自動"};combo.Items.Add(off);combo.Items.Add(automatic);combo.SelectedItem=off;
+        change.Invoke(window,[combo,new System.Windows.Controls.SelectionChangedEventArgs(System.Windows.Controls.Primitives.Selector.SelectionChangedEvent,new object[0],new object[0])]);
+        Check(live.CleanPreview && ((UIElement)window.FindName("GridInput")).Opacity==0,"Guide off hides the text input overlay");
+        method.Invoke(window,[true]);method.Invoke(window,[false]);Check(live.CleanPreview,"Window F8 release preserves off mode");
+        combo.SelectedItem=automatic;change.Invoke(window,[combo,new System.Windows.Controls.SelectionChangedEventArgs(System.Windows.Controls.Primitives.Selector.SelectionChangedEvent,new object[0],new object[0])]);
+        Check(!live.CleanPreview && ((UIElement)window.FindName("GridInput")).Opacity==1,"Returning to auto restores editing display");
         Console.WriteLine("PASS: Automatic/always/off grid guides, hidden/locked objects, clean preview and unchanged exports");
     }
 }

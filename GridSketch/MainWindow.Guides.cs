@@ -10,11 +10,16 @@ public partial class MainWindow
     {
         if (Surface is null || sender is not ComboBox box) return;
         Surface.GuideMode = (box.SelectedItem as ComboBoxItem)?.Content as string ?? "自動";
-        Surface.InvalidateVisual();
+        UpdateCleanPreviewDisplay();
     }
     private void SetCleanPreview(bool active)
     {
-        Surface.CleanPreview = active; GridInput.Opacity = active ? 0 : 1; Surface.InvalidateVisual();
+        Surface.CleanPreview = active; UpdateCleanPreviewDisplay();
+    }
+    private void UpdateCleanPreviewDisplay()
+    {
+        if (GridInput is not null) GridInput.Opacity = Surface.CleanPreview ? 0 : 1;
+        Surface.InvalidateVisual();
     }
     private void GuidePreviewKeyDown(object sender, KeyEventArgs e)
     {
