@@ -29,6 +29,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        InitializeCanvasTextEditing();
         Layers.PreviewMouseDown += LayerMouseDown;
         Surface.MouseRightButtonDown += GridContextMenu;
         PreviewKeyDown += CanvasPickKeyDown; PreviewKeyUp += CanvasPickKeyUp;
@@ -45,7 +46,7 @@ public partial class MainWindow : Window
         CommandBindings.Add(new CommandBinding(ApplicationCommands.Save, (_, _) => Save(false), (_, e) => e.CanExecute = activeTab is not null));
         CommandBindings.Add(new CommandBinding(ApplicationCommands.Open, (_, _) => OpenClick(this, new RoutedEventArgs())));
         CommandBindings.Add(new CommandBinding(ApplicationCommands.New, (_, _) => NewClick(this, new RoutedEventArgs())));
-        CommandBindings.Add(new CommandBinding(ApplicationCommands.Undo, (_, _) => Undo(), (_, e) => e.CanExecute = undo.Count > 0 && dragStart is null && paintStroke is null));
+        CommandBindings.Add(new CommandBinding(ApplicationCommands.Undo, (_, _) => Undo(), (_, e) => e.CanExecute = (undo.Count > 0 || canvasText is not null) && dragStart is null && paintStroke is null));
         CommandBindings.Add(new CommandBinding(ApplicationCommands.Redo, (_, _) => Redo(), (_, e) => e.CanExecute = redo.Count > 0 && dragStart is null && paintStroke is null));
         ShowStartScreen(); RefreshRecentFilesMenu(); Loaded += (_, _) => { if (activeTab is not null) CenterClick(this, new RoutedEventArgs()); };
     }
@@ -533,10 +534,12 @@ public partial class MainWindow : Window
     {
         if (Surface.CleanPreview) { e.Handled = true; return; }
         var p = e.GetPosition(Surface); var node = Selected;
+        if(Keyboard.Modifiers==ModifierKeys.Alt && canvasText is not null) EndCanvasTextEdit();
+        if(CanvasTextMouseDown(p)) {e.Handled=true;return;}
+        if(Keyboard.Modifiers!=ModifierKeys.Alt && node.Kind is ObjectKind.Text or ObjectKind.TextFrame && (cellEditMode || e.ClickCount==2) && new CanvasTextEditSession(document,node).HitBounds.Contains(Surface.ToLocal(node,p)) && StartCanvasTextEdit(node,p)) {e.Handled=true;return;}
         if (Keyboard.Modifiers == ModifierKeys.Alt) { PickCanvasLayer(p); e.Handled = true; return; }
         if(node.Kind==ObjectKind.TextFrame && document.Shown(node) && document.Editable(node))
         {
-            if(e.ClickCount==2 && new TextFrameMetrics(node).Bounds.Contains(Surface.ToLocal(node,p))) { OpenTextFrameEditor(node);e.Handled=true;return; }
             if(!cellEditMode && StartTextFrameResize(p)) {e.Handled=true;return;}
             if(cellEditMode) {e.Handled=true;return;}
         }
@@ -595,6 +598,8 @@ public partial class MainWindow : Window
     private void SurfaceMove(object sender, MouseEventArgs e)
     {
         var node = Selected; var p = e.GetPosition(Surface);
+        if(canvasTextSelecting && e.LeftButton!=MouseButtonState.Pressed) {canvasTextSelecting=false;Surface.ReleaseMouseCapture();}
+        if(CanvasTextMouseMove(p)) return;
         if(textFrameHandle is not null) { if(e.LeftButton!=MouseButtonState.Pressed) FinishTextFrameResize(false);else MoveTextFrameResize(p);return; }
         if(gridResize is not null) { if(e.LeftButton!=MouseButtonState.Pressed) FinishGridResize(false); else MoveGridResize(p); return; }
         if (paintStroke is not null)
@@ -647,8 +652,8 @@ public partial class MainWindow : Window
         if (dragSnapshot is { } snapshot) { try { document.CapturePartOverrides(SceneDocument.Restore(snapshot)); document.EnableParentLayouts(); document.Validate(); if (snapshot != document.Snapshot()) RecordUndo(snapshot, mergeKey); } catch { document = SceneDocument.Restore(snapshot); BreakUndoMerge(); } }
         dragSnapshot = null; dragContentOrigin = null; lineHandleDrag = null; Surface.Cursor = null; RefreshAll();
     }
-    private void SurfaceUp(object sender, MouseButtonEventArgs e) { if(textFrameHandle is not null) MoveTextFrameResize(e.GetPosition(Surface)); if(gridResize is not null) MoveGridResize(e.GetPosition(Surface)); if (paintStroke is not null) paintStroke.Move(Surface.EditLocal(paintGrid!, e.GetPosition(Surface))); FinishDrag(); Surface.ReleaseMouseCapture(); }
-    private void SurfaceLostCapture(object sender, MouseEventArgs e) => FinishDrag();
+    private void SurfaceUp(object sender, MouseButtonEventArgs e) { if(CanvasTextMouseUp(e.GetPosition(Surface))) return; if(textFrameHandle is not null) MoveTextFrameResize(e.GetPosition(Surface)); if(gridResize is not null) MoveGridResize(e.GetPosition(Surface)); if (paintStroke is not null) paintStroke.Move(Surface.EditLocal(paintGrid!, e.GetPosition(Surface))); FinishDrag(); Surface.ReleaseMouseCapture(); }
+    private void SurfaceLostCapture(object sender, MouseEventArgs e) {canvasTextSelecting=false;FinishDrag();}
     private void SurfaceLeave(object sender, MouseEventArgs e) { Surface.HoveredTextFrameHandle=null; Surface.HoveredGridResize=null; ClearCanvasPick(); Surface.HoveredCell = null; Surface.HoveredEdge = null; if (lineHandleDrag is null) { Surface.HoveredLineHandle = null; Surface.Cursor = null; } Surface.InvalidateVisual(); }
     private void ZoomChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
@@ -664,6 +669,7 @@ public partial class MainWindow : Window
         Viewport.ScrollToHorizontalOffset((center.X + Surface.OriginX) * e.NewValue - Viewport.ViewportWidth / 2);
         Viewport.ScrollToVerticalOffset((center.Y + Surface.OriginY) * e.NewValue - Viewport.ViewportHeight / 2);
         Viewport.UpdateLayout();
+        UpdateCanvasTextCaret();
     }
     private void CenterClick(object sender, RoutedEventArgs e)
     {

@@ -18,6 +18,7 @@ public partial class MainWindow
 
     private void CommitPropertyEdit()
     {
+        EndCanvasTextEdit();
         if (updatingProperty) return;
         var before = propertyBefore;
         var mergeKey = propertyMergeKey; propertyMergeKey = null;

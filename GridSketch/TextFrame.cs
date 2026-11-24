@@ -110,7 +110,8 @@ public sealed class TextFrameMetrics
 }
 
 public readonly record struct FrameGlyph(string Text,int SourceIndex,Point Center,int Section,int Line);
-public sealed record TextFrameLayout(List<FrameGlyph> Glyphs,int HiddenCharacters,List<(int Section,int Line)> Violations);
+public readonly record struct FrameCaret(int Index,Point Position,int Section,int Line);
+public sealed record TextFrameLayout(List<FrameGlyph> Glyphs,int HiddenCharacters,List<(int Section,int Line)> Violations, List<FrameCaret> Carets);
 
 public static class TextFrameComposer
 {
@@ -123,11 +124,16 @@ public static class TextFrameComposer
     {
         var f=node.TextFrame;var metrics=new TextFrameMetrics(node);var source=Elements(node.Text);
         var output=new List<FrameGlyph>();var violations=new List<(int,int)>();int index=0,slot=0;
+        var carets=new Dictionary<int,FrameCaret>();var lineEnds=new List<FrameCaret>();
+        Point Edge(Point center,bool after)=>f.Vertical?new(center.X,center.Y+(after?1:-1)*node.FontSize/2):new(center.X+(after?1:-1)*node.FontSize/2,center.Y);
+        void StartCaret() {if(slot<f.Lines*f.Sections) carets[index]=new(index,Edge(metrics.Center(slot/f.Lines,slot%f.Lines,0),false),slot/f.Lines,slot%f.Lines);}
+
         bool Break(string s)=>s is "\n" or "\f";
         bool Valid(int boundary)=>boundary<=0 || boundary>=source.Count || Break(source[boundary]) || Break(source[boundary-1])
             || (!rules.NoLineStart.Contains(source[boundary],StringComparison.Ordinal)&&!rules.NoLineEnd.Contains(source[boundary-1],StringComparison.Ordinal));
         while(index<source.Count && slot<f.Lines*f.Sections)
         {
+            StartCaret();
             if(source[index]=="\f") {index++;slot=(slot/f.Lines+1)*f.Lines;continue;}
             if(source[index]=="\n") {index++;slot++;continue;}
             int count=0;while(count<f.Characters && index+count<source.Count && !Break(source[index+count])) count++;
@@ -141,12 +147,20 @@ public static class TextFrameComposer
                 else if(count>1 && Valid(index+count-1)) count--;
                 else violations.Add((slot/f.Lines,slot%f.Lines));
             }
-            for(int i=0;i<count;i++) output.Add(new(source[index+i],index+i,metrics.Center(slot/f.Lines,slot%f.Lines,i,advance),slot/f.Lines,slot%f.Lines));
+            for(int i=0;i<count;i++)
+            {
+                var center=metrics.Center(slot/f.Lines,slot%f.Lines,i,advance);
+                output.Add(new(source[index+i],index+i,center,slot/f.Lines,slot%f.Lines));
+                carets[index+i]=new(index+i,Edge(center,false),slot/f.Lines,slot%f.Lines);
+                carets[index+i+1]=new(index+i+1,Edge(center,true),slot/f.Lines,slot%f.Lines);
+                if(i==count-1) lineEnds.Add(carets[index+i+1]);
+            }
             index+=count;slot++;
             if(index<source.Count && source[index]=="\n") index++;
             else if(index<source.Count && source[index]=="\f") {index++;slot=((slot-1)/f.Lines+1)*f.Lines;}
         }
-        return new(output,source.Skip(index).Count(s=>!Break(s)),violations);
+        if(index==source.Count && (source.Count==0 || Break(source[^1]))) StartCaret();
+        return new(output,source.Skip(index).Count(s=>!Break(s)),violations,carets.Values.Concat(lineEnds).Distinct().OrderBy(c=>c.Index).ThenBy(c=>c.Section).ThenBy(c=>c.Line).ToList());
     }
     private static readonly Dictionary<char,char> VerticalForms = new()
     {

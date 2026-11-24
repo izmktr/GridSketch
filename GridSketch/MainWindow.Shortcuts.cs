@@ -9,6 +9,7 @@ public partial class MainWindow
 {
     private void EditorShortcutKey(object sender, KeyEventArgs e)
     {
+        if (canvasText is not null) return;
         if (e.Handled || e.IsRepeat || gridComposing || e.Key == Key.ImeProcessed) return;
         bool typing = Keyboard.FocusedElement is TextBoxBase or PasswordBox;
         if (HandleEditorShortcut(e.Key, Keyboard.Modifiers, typing)) e.Handled = true;

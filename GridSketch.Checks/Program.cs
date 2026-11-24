@@ -34,6 +34,12 @@ internal static class Program
             try { TextFrameChecks.Run(window,Path.GetTempPath()); } finally { app.Shutdown(); }
             return;
         }
+        if(args.SequenceEqual(new[]{"--canvas-text"}))
+        {
+            var app=new App();var window=new MainWindow();window.Show();window.UpdateLayout();
+            try { CanvasTextEditChecks.Run(window,Path.GetTempPath()); } finally { app.Shutdown(); }
+            return;
+        }
         var temp = Path.Combine(Path.GetTempPath(), "GridSketch-check-" + Guid.NewGuid() + ".gridsketch");
         try
         {
@@ -189,6 +195,7 @@ internal static class Program
             VariableGridChecks.Run(window);
             GridResizeChecks.Run(window);
             TextFrameChecks.Run(window,Path.GetDirectoryName(temp)!);
+            CanvasTextEditChecks.Run(window,Path.GetDirectoryName(temp)!);
             StrokeIconChecks.Run(window, Path.GetDirectoryName(temp)!);
             GroupLayoutChecks.Run(window, Path.GetDirectoryName(temp)!);
             ContainerChecks.Run(window);

@@ -494,7 +494,7 @@ public sealed partial class SceneSurface : FrameworkElement
         DrawTextFrameGuides(dc);
         if (Selected is { } selected && Renderer.Document.Shown(selected))
         {
-            if (ShowSelectionBounds && Renderer.Bounds.TryGetValue(selected.Id, out var selectedBounds))
+            if (TextEdit is null && ShowSelectionBounds && Renderer.Bounds.TryGetValue(selected.Id, out var selectedBounds))
             {
                 if (selected.Kind == ObjectKind.Group && selected.HasLayoutFrame && !selected.OrganizeOnly)
                 {
@@ -557,6 +557,7 @@ public sealed partial class SceneSurface : FrameworkElement
             dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(70, 220, 60, 40)), null, preview.Bounds);
             dc.Pop();
         }
+        DrawCanvasTextEdit(dc);
         DrawLineHandles(dc);
         DrawPickCandidate(dc);
         dc.Pop();

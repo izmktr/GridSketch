@@ -157,6 +157,7 @@
     <Grid>
      <local:SceneSurface x:Name="Surface" HorizontalAlignment="Left" VerticalAlignment="Top" MouseLeftButtonDown="SurfaceDown" MouseMove="SurfaceMove" MouseLeftButtonUp="SurfaceUp" MouseLeave="SurfaceLeave" LostMouseCapture="SurfaceLostCapture"/>
      <Canvas x:Name="InputOverlay">
+      <TextBox x:Name="CanvasTextInput" Visibility="Collapsed" Opacity="0" IsHitTestVisible="False" IsUndoEnabled="False" ContextMenu="{x:Null}" Background="White" BorderThickness="0" Padding="0" MinWidth="160" Height="32" TextChanged="CanvasTextInputChanged" LostKeyboardFocus="CanvasTextInputLostFocus" AutomationProperties.Name="キャンバス上の文字入力"/>
       <TextBox x:Name="GridInput" Visibility="Collapsed" Background="Transparent" BorderThickness="0" Padding="0" MinWidth="160" Height="32" PreviewMouseLeftButtonDown="SurfaceDown" TextChanged="GridInputChanged" PreviewKeyDown="GridInputKey" LostKeyboardFocus="GridInputLostFocus" AutomationProperties.Name="選択マスへの文字入力"/>
      </Canvas>
     </Grid>

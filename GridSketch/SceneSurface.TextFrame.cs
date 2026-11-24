@@ -13,6 +13,7 @@ public sealed partial class SceneSurface
     public static Point FrameHandlePoint(Size size,int handle) => new((TextFrameHandleDirections[handle].X+1)*size.Width/2,(TextFrameHandleDirections[handle].Y+1)*size.Height/2);
     public int? TextFrameHandleAt(Point point)
     {
+        if(TextEdit is not null) return null;
         if(!ShowSelectionBounds || EditableTextFrame is not {} node) return null;
         var matrix=Renderer!.Document.World(node);var size=new TextFrameMetrics(node).Size;var world=ToWorld(point);
         double zoom=Math.Max(.01,Math.Abs(LayoutTransform.Value.M11));
@@ -45,7 +46,7 @@ public sealed partial class SceneSurface
             {var center=At(metric.Center(section,line,0));dc.DrawEllipse(Brushes.DarkOrange,null,center,3/zoom,3/zoom);}
         }
         Box(metric.Bounds,new Pen(Brushes.SteelBlue,1/zoom));
-        if(!ShowSelectionBounds || EditableTextFrame is null) return;
+        if(TextEdit is not null || !ShowSelectionBounds || EditableTextFrame is null) return;
         for(int i=0;i<8;i++)
         {
             var p=At(FrameHandlePoint(metric.Size,i));double radius=4/zoom;

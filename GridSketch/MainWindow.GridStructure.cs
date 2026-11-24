@@ -8,6 +8,7 @@ public partial class MainWindow
 {
     private void GridContextMenu(object sender, MouseButtonEventArgs e)
     {
+        if(canvasText is not null) {e.Handled=true;return;}
         if (LinePointContext(e)) return;
         if (!cellEditMode || !document.Shown(Selected)) return;
         var grid = document.GridFor(Selected);

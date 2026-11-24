@@ -9,11 +9,13 @@ public partial class MainWindow
     private void GuideModeChanged(object sender, SelectionChangedEventArgs e)
     {
         if (Surface is null || sender is not ComboBox box) return;
+        EndCanvasTextEdit();
         Surface.GuideMode = (box.SelectedItem as ComboBoxItem)?.Content as string ?? "自動";
         UpdateCleanPreviewDisplay();
     }
     private void SetCleanPreview(bool active)
     {
+        if(active) EndCanvasTextEdit();
         Surface.CleanPreview = active; UpdateCleanPreviewDisplay();
     }
     private void UpdateCleanPreviewDisplay()
