@@ -31,7 +31,7 @@ public partial class MainWindow
         StartScreen.Visibility = opened ? Visibility.Collapsed : Visibility.Visible;
         EditorArea.Visibility = EditorToolbar.Visibility = TabStrip.Visibility = opened ? Visibility.Visible : Visibility.Collapsed;
         foreach (var menu in new[] { CloseDocumentMenu, SaveDocumentMenu, SaveAllDocumentMenu, SaveAsDocumentMenu, ExportDocumentMenu,
-            ExportSettingsMenu, ViewDocumentMenu, EditDocumentMenu, AddDocumentMenu, PartsDocumentMenu }) menu.IsEnabled = opened;
+            ExportSettingsMenu, LayerStylesMenu, ViewDocumentMenu, EditDocumentMenu, AddDocumentMenu, PartsDocumentMenu }) menu.IsEnabled = opened;
     }
 
     private void BuildStartScreen()

@@ -12,7 +12,7 @@ public partial class MainWindow
         ["TextFrame"] = "文字フレームの組み方", ["ImageData"] = "画像", ["Text"] = "文章", ["Font"] = "フォント", ["FontSize"] = "文字サイズ",
         ["Color"] = "文字・線の色", ["FillColor"] = "塗り色", ["Width"] = "幅", ["Height"] = "高さ",
         ["X"] = "位置 X", ["Y"] = "位置 Y", ["Angle"] = "回転", ["Visible"] = "表示", ["Locked"] = "ロック",
-        ["Name"] = "名前", ["Thickness"] = "線の太さ", ["Style.OutlineEnabled"] = "縁取り",
+        ["Style.Effects"] = "レイヤースタイル", ["Name"] = "名前", ["Thickness"] = "線の太さ", ["Style.OutlineEnabled"] = "縁取り",
         ["Style.OutlineColor"] = "縁取りの色", ["Style.OutlineWidth"] = "縁取りの太さ",
         ["LayoutAnchor"] = "位置合わせ", ["LayoutSizing"] = "サイズの扱い", ["LayoutRegion"] = "配置先",
         ["PlacementOffsetX"] = "ずらし量 X", ["PlacementOffsetY"] = "ずらし量 Y",

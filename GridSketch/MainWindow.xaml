@@ -76,6 +76,7 @@
     <MenuItem Header="元に戻す(_U)" Command="ApplicationCommands.Undo"/>
     <MenuItem Header="やり直し(_R)" Command="ApplicationCommands.Redo"/>
    </MenuItem>
+   <MenuItem x:Name="LayerStylesMenu" Header="レイヤー(_L)" SubmenuOpened="LayerStylesMenuOpened"><MenuItem Header="スタイルを追加"/></MenuItem>
    <MenuItem x:Name="ViewDocumentMenu" Header="表示(_V)">
     <MenuItem Header="表示確認…" Click="DisplayPreviewClick"/>
     <MenuItem x:Name="PagesPanelMenu" Header="ページ一覧" IsCheckable="True" IsChecked="False" Click="PagesPanelClick"/>

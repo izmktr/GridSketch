@@ -333,13 +333,13 @@ public sealed class SceneRenderer
         var geometry = TextGeometry(value, font, size);
         var drawing = new DrawingGroup();
         using var dc = drawing.Open();
-        if (node.Style.OutlineEnabled && node.Style.OutlineWidth > 0 && !geometry.Bounds.IsEmpty)
+        foreach(var effect in node.Style.Effects.AsEnumerable().Reverse().Where(e=>e.Enabled && e.Kind=="縁取り" && e.Width>0 && !geometry.Bounds.IsEmpty))
         {
             // Subtract the glyph interior so translucent text never reveals an underlying stroke.
-            var pen = new Pen(Brushes.Black, node.Style.OutlineWidth * 2) { LineJoin = PenLineJoin.Round };
+            var pen = new Pen(Brushes.Black, effect.Width * 2) { LineJoin = PenLineJoin.Round };
             var widened = geometry.GetWidenedPathGeometry(pen, 0.02, ToleranceType.Absolute);
             var outline = Geometry.Combine(widened, geometry, GeometryCombineMode.Exclude, null, 0.02, ToleranceType.Absolute);
-            dc.DrawGeometry(Brush(node.Style.OutlineColor), null, outline);
+            dc.DrawGeometry(Brush(effect.Color), null, outline);
         }
         dc.DrawGeometry(Brush(node.Color), null, geometry);
         return drawing;

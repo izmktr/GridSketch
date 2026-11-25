@@ -29,7 +29,7 @@ internal static class PartReferenceChecks
         var stableText = Text(first); stableText.FontSize = 43; stableText.Style.OutlineEnabled = true;
         doc.CapturePartOverrides(before); doc.ResolveParts();
         Check(ReferenceEquals(stableText, Text(first)) && Text(first).FontSize == 43 && Text(second).FontSize != 43
-            && first.Part.Overrides[path].ContainsKey("Style.OutlineEnabled"), "Child edits record property-level overrides and preserve editor bindings");
+            && first.Part.Overrides[path].ContainsKey("Style.Effects"), "Child edits record property-level overrides and preserve editor bindings");
         var dragBefore = SceneDocument.Restore(doc.Snapshot());
         Text(first).X = 25; doc.CapturePartOverrides(dragBefore, force: true); doc.ResolveParts();
         Text(first).X = 0; doc.CapturePartOverrides(dragBefore, force: true); doc.ResolveParts();

@@ -26,11 +26,11 @@ public partial class MainWindow
             finished = true;
             commitLayerNameEdit = null;
             string name = editor.Text.Trim();
-            item.Header = node.Label;
+            item.Header = LayerHeader(node);
             if (!commit || refreshing || document != scene || scene.Find(node.Id) != node
                 || !scene.Editable(node) || name.Length == 0 || name == node.Name) return;
             ChangeGridContent(() => node.Name = name);
-            item.Header = node.Label;
+            item.Header = LayerHeader(node);
             BuildProperties();
         }
         editor.PreviewKeyDown += (_, e) =>

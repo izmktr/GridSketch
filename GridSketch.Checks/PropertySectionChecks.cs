@@ -25,7 +25,7 @@ internal static class PropertySectionChecks
         var panel = (StackPanel)window.FindName("Properties");
         Check(panel.Children.OfType<TextBox>().Any(b => b.AcceptsReturn), "Free text body must stay outside collapsed sections");
         Check(PropertyChecks.Section(panel, "文字").Visibility == Visibility.Visible
-            && PropertyChecks.Section(panel, "縁取り").Visibility == Visibility.Collapsed, "Section defaults should prioritize common settings");
+            && PropertyChecks.Section(panel, "レイヤースタイル").Visibility == Visibility.Visible, "Section defaults should prioritize common settings");
         string snapshot = doc.Snapshot();
         var toggle = PropertyChecks.Find<ToggleButton>(panel, "文字の開閉");
         toggle.IsChecked = false; toggle.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));

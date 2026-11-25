@@ -23,7 +23,7 @@ public sealed partial class SceneDocument
         .Where(p => p.CanWrite && p.GetCustomAttribute<JsonIgnoreAttribute>()?.Condition != JsonIgnoreCondition.Always
             && p.Name is not ("Id" or "Kind" or "StoredChildren" or "Part")).ToArray();
     public static bool CanOverridePartProperty(string property)
-        => property is not null && (property.StartsWith("Style.") ? typeof(LayerStyle).GetProperty(property[6..]) is { CanWrite: true }
+        => property is not null && (property.StartsWith("Style.") ? property[6..] is "Effects" or "OutlineEnabled" or "OutlineColor" or "OutlineWidth"
             : PartValueProperties.Any(p => p.Name == property && p.Name != "Style"));
     public static JsonElement PartValue(SceneObject node, string property)
     {
@@ -40,7 +40,7 @@ public sealed partial class SceneDocument
         info.SetValue(owner, value.Deserialize(info.PropertyType, JsonOptions));
     }
     private static IEnumerable<string> PartPropertyNames => PartValueProperties.Where(p => p.Name != "Style").Select(p => p.Name)
-        .Concat(typeof(LayerStyle).GetProperties().Where(p => p.CanWrite).Select(p => "Style." + p.Name));
+        .Concat(new[]{"Style.Effects"});
     public SceneObject? PartOwner(SceneObject node) => node.PartOwnerId is { } id ? Find(id) : null;
     public static bool PartStructureEditable(SceneObject node) => !node.IsPart && node.PartOwnerId is null;
     public static SceneObject CopyPartTemplate(SceneObject node)

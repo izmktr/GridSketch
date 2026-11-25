@@ -54,6 +54,7 @@ public partial class MainWindow
         Item("削除", !root && editable && node.PartOwnerId is null, () => DeleteClick(this, new RoutedEventArgs()));
         Item("親の変更…", document.ReparentSelectionError(SelectedLayers()) is null, ChooseSelectedParents);
         menu.Items.Add(new Separator());
+        menu.Items.Add(StyleAddMenu());
         Item("名前の変更…", editable, RenameLayer);
         Item("グループ化", GroupSelectionError() is null, () => WrapClick(this, new RoutedEventArgs()));
         var frameError = GroupSelectionError() ?? document.FrameWrapError(SelectedLayers());

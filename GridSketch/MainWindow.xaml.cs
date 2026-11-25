@@ -82,7 +82,7 @@ public partial class MainWindow : Window
         Surface.Selected = Selected; Surface.Preview = []; RefreshSurface(); Layers.Items.Clear();
         TreeViewItem Item(SceneObject node)
         {
-            var item = new TreeViewItem { Header = node.Label, Tag = node.Id, IsExpanded = node.LayerExpanded };
+            var item = new TreeViewItem { Header = LayerHeader(node), Tag = node.Id, IsExpanded = node.LayerExpanded };
             item.Expanded += LayerExpansionChanged; item.Collapsed += LayerExpansionChanged;
             AttachLayerMenu(item);
             foreach (var child in node.Children) item.Items.Add(Item(child)); if (node == Selected) item.IsSelected = true; return item;
@@ -284,10 +284,6 @@ public partial class MainWindow : Window
                     Pair("ずらし量 X（px）", node.PlacementOffsetX, v => node.PlacementOffsetX = v,
                         "ずらし量 Y（px）", node.PlacementOffsetY, v => node.PlacementOffsetY = v);
                 }
-                Section("縁取り", node.Style.OutlineEnabled, () => node.Style.OutlineEnabled ? "有効" : "無効");
-                Check("縁取りを有効にする", node.Style.OutlineEnabled, v => node.Style.OutlineEnabled = v);
-                ColorField("縁の色・不透明度", node.Style.OutlineColor, v => node.Style.OutlineColor = v);
-                Number("縁の太さ（外側 / 0～64px）", node.Style.OutlineWidth, v => node.Style.OutlineWidth = v, 0, 64);
                 break;
             case ObjectKind.CellFrame:
                 Section("外周線", summary: () => node.RegionOuterStyle);
@@ -315,6 +311,7 @@ public partial class MainWindow : Window
                 Choice("始点の矢印", node.StartArrow, ["なし", "三角", "開いた矢印"], v => node.StartArrow = v); Choice("終点の矢印", node.EndArrow, ["なし", "三角", "開いた矢印"], v => node.EndArrow = v);
                 Number("矢印の大きさ", node.ArrowSize, v => node.ArrowSize = v, 1, 200); Section("線の見た目"); ColorField("線の色", node.Color, v => node.Color = v); Number("線の太さ", node.Thickness, v => node.Thickness = v, 0, 64); StrokeIconChoice("線種", node.LineStyle, ["実線", "破線", "点線"], v => node.LineStyle = v); break;
         }
+        if(SupportsLayerStyles(node)) {Section("レイヤースタイル",true,()=>node.Style.Effects.Count+"件");LayerStyleProperties(node);}
         Section("範囲の操作");
         if (node.Kind == ObjectKind.Border) BorderTools(node);
         if (node.Kind == ObjectKind.GridText) TextTools(node);

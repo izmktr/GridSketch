@@ -72,7 +72,7 @@ public partial class MainWindow
         {
             if (current is TextBoxBase) return;
             if (current is TextBlock) onLabel = true;
-            if (current is ToggleButton) return; // Keep expand/collapse independent of selection.
+            if (current is ButtonBase) return; // Keep expand/collapse independent of selection.
             current = VisualTreeHelper.GetParent(current);
         }
         if (current is not TreeViewItem item) return;

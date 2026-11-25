@@ -34,6 +34,12 @@ internal static class Program
             try { TextFrameChecks.Run(window,Path.GetTempPath()); } finally { app.Shutdown(); }
             return;
         }
+        if(args.SequenceEqual(new[]{"--styles"}))
+        {
+            var app=new App();var window=new MainWindow();window.Show();window.UpdateLayout();
+            try { LayerStyleChecks.Run(window,Path.GetTempPath()); } finally { app.Shutdown(); }
+            return;
+        }
         if(args.SequenceEqual(new[]{"--layer-menu"}))
         {
             var app=new App();var window=new MainWindow();window.Show();window.UpdateLayout();
@@ -175,6 +181,7 @@ internal static class Program
             PrintExportSettingsChecks.Run(window, Path.GetDirectoryName(temp)!);
             DisplayPreviewChecks.Run(window, Path.GetDirectoryName(temp)!);
             OutlineChecks.Run(Path.GetDirectoryName(temp)!);
+            LayerStyleChecks.Run(window,Path.GetDirectoryName(temp)!);
             CellFrameChecks.Run(Path.GetDirectoryName(temp)!);
             RegionFrameChecks.Run(Path.GetDirectoryName(temp)!);
             DragPaintChecks.Run(window);
