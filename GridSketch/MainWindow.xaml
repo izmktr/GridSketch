@@ -78,7 +78,7 @@
    </MenuItem>
    <MenuItem x:Name="ViewDocumentMenu" Header="表示(_V)">
     <MenuItem Header="表示確認…" Click="DisplayPreviewClick"/>
-    <MenuItem x:Name="PagesPanelMenu" Header="ページ一覧" IsCheckable="True" IsChecked="True" Click="PagesPanelClick"/>
+    <MenuItem x:Name="PagesPanelMenu" Header="ページ一覧" IsCheckable="True" IsChecked="False" Click="PagesPanelClick"/>
     <MenuItem Header="共通の用紙設定…" Click="CommonPaperClick"/>
    </MenuItem>
    <MenuItem x:Name="AddDocumentMenu" Header="追加(_A)">
@@ -153,8 +153,8 @@
   <Grid>
    <ScrollViewer x:Name="StartScreen" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="StartContent" MaxWidth="960" Margin="40,32"/></ScrollViewer>
   <Grid x:Name="EditorArea">
-   <Grid.ColumnDefinitions><ColumnDefinition x:Name="PagesColumn" Width="180"/><ColumnDefinition x:Name="PagesSplitterColumn" Width="5"/><ColumnDefinition Width="*"/><ColumnDefinition Width="5"/><ColumnDefinition Width="370" MinWidth="300"/></Grid.ColumnDefinitions>
-   <DockPanel x:Name="PagesPanel" Background="White" Margin="0">
+   <Grid.ColumnDefinitions><ColumnDefinition x:Name="PagesColumn" Width="0"/><ColumnDefinition x:Name="PagesSplitterColumn" Width="0"/><ColumnDefinition Width="*"/><ColumnDefinition Width="5"/><ColumnDefinition Width="370" MinWidth="300"/></Grid.ColumnDefinitions>
+   <DockPanel x:Name="PagesPanel" Visibility="Collapsed" Background="White" Margin="0">
     <TextBlock DockPanel.Dock="Top" Text="ページ" FontSize="18" FontWeight="Bold" Margin="12,8"/>
     <Button x:Name="AddPageButton" DockPanel.Dock="Bottom" Content="＋ ページを追加" Click="AddPageClick" Margin="8"/>
     <ListBox x:Name="PagesList" BorderThickness="0" SelectionChanged="PageSelected" AllowDrop="True" PreviewMouseLeftButtonDown="PageDragStart" PreviewMouseMove="PageDragMove" Drop="PageDrop" DragOver="PageDragOver" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -165,7 +165,7 @@
      </Style></ListBox.ItemContainerStyle>
     </ListBox>
    </DockPanel>
-   <GridSplitter x:Name="PagesSplitter" Grid.Column="1" HorizontalAlignment="Stretch" Background="#CCD4DE"/>
+   <GridSplitter x:Name="PagesSplitter" Visibility="Collapsed" Grid.Column="1" HorizontalAlignment="Stretch" Background="#CCD4DE"/>
 
    <ScrollViewer Grid.Column="2" x:Name="Viewport" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="#8191A3"
     PreviewMouseDown="ViewportMouseDown" PreviewMouseMove="ViewportMouseMove" PreviewMouseUp="ViewportMouseUp" LostMouseCapture="ViewportLostCapture" PreviewMouseWheel="ViewportMouseWheel">
