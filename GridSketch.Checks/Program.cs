@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -38,6 +38,12 @@ internal static class Program
         {
             var app=new App();var window=new MainWindow();window.Show();window.UpdateLayout();
             try { ObjectOutlineChecks.Run(window,Path.GetTempPath()); } finally { app.Shutdown(); }
+            return;
+        }
+        if(args.SequenceEqual(new[]{"--extra-styles"}))
+        {
+            var app=new App();var window=new MainWindow();window.Show();window.UpdateLayout();
+            try { ExtraLayerStyleChecks.Run(window,Path.GetTempPath()); } finally { app.Shutdown(); }
             return;
         }
         if(args.SequenceEqual(new[]{"--styles"}))
@@ -189,6 +195,7 @@ internal static class Program
             OutlineChecks.Run(Path.GetDirectoryName(temp)!);
             LayerStyleChecks.Run(window,Path.GetDirectoryName(temp)!);
             ObjectOutlineChecks.Run(window,Path.GetDirectoryName(temp)!);
+            ExtraLayerStyleChecks.Run(window,Path.GetDirectoryName(temp)!);
             CellFrameChecks.Run(Path.GetDirectoryName(temp)!);
             RegionFrameChecks.Run(Path.GetDirectoryName(temp)!);
             DragPaintChecks.Run(window);

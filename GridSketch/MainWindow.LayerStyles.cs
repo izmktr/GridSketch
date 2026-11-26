@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -16,7 +16,9 @@ public partial class MainWindow
     private MenuItem StyleAddMenu()
     {
         var menu=new MenuItem {Header="スタイルを追加",IsEnabled=CanAddLayerStyle()};
-        var outline=new MenuItem {Header="縁取り"};outline.Click+=(_,e)=>{e.Handled=true;AddLayerStyle();};menu.Items.Add(outline);return menu;
+        foreach(var kind in LayerEffect.Kinds)
+        {var entry=new MenuItem {Header=kind};entry.Click+=(_,e)=>{e.Handled=true;AddLayerStyleKind(kind);};menu.Items.Add(entry);}
+        return menu;
     }
     private void LayerStylesMenuOpened(object sender,RoutedEventArgs e)
     {
@@ -25,11 +27,12 @@ public partial class MainWindow
         var edit=new MenuItem {Header="レイヤースタイルを編集",IsEnabled=SelectedLayers().Count==1 && SupportsLayerStyles(Selected)};
         edit.Click+=(_,_)=>OpenLayerStyles(Selected.Id);LayerStylesMenu.Items.Add(edit);
     }
-    private void AddLayerStyle()
+    private void AddLayerStyle()=>AddLayerStyleKind("縁取り");
+    private void AddLayerStyleKind(string kind)
     {
         if(!CanAddLayerStyle()) return;
         string id=Selected.Id;
-        Change(()=>{var node=document.Find(id)!;RequireEditable(node);node.Style.Effects.Add(new());});
+        Change(()=>{var node=document.Find(id)!;RequireEditable(node);node.Style.Effects.Add(LayerEffect.Create(kind));});
         OpenLayerStyles(id);
     }
     private void EditLayerEffect(string nodeId,string effectId,Action<List<LayerEffect>,LayerEffect> edit)
@@ -68,17 +71,33 @@ public partial class MainWindow
         AutomationProperties.SetName(add,"スタイルを追加");add.Click+=(_,_)=>
         {
             CommitPropertyEdit();var popup=new ContextMenu {PlacementTarget=add,Placement=PlacementMode.Bottom};var root=StyleAddMenu();
-            var entry=new MenuItem {Header="縁取り",IsEnabled=root.IsEnabled};entry.Click+=(_,_)=>AddLayerStyle();popup.Items.Add(entry);popup.IsOpen=true;
+            foreach(var kind in LayerEffect.Kinds)
+            {var entry=new MenuItem {Header=kind,IsEnabled=root.IsEnabled};entry.Click+=(_,_)=>AddLayerStyleKind(kind);popup.Items.Add(entry);}
+            popup.IsOpen=true;
         };
         foreach(var original in node.Style.Effects)
         {
             string id=original.Id,key=node.Id+":"+id;
             LayerEffect Effect()=>node.Style.Effects.First(e=>e.Id==id);
             var body=new StackPanel {Margin=new Thickness(8,4,4,8)};
-            body.Children.Add(new TextBlock {Text="縁の色・不透明度"});body.Children.Add(ColorEditor(original.Color,out var color));
+            body.Children.Add(new TextBlock {Text=original.Kind=="縁取り"?"縁の色・不透明度":"色・不透明度"});body.Children.Add(ColorEditor(original.Color,out var color));
             AutomationProperties.SetName(color,"効果 "+id+" の色");LiveText(color,()=>Effect().Color=color.Text);
-            body.Children.Add(NumericEditor("縁の太さ（外側 / px）",original.Width,out var width,0,64));
-            AutomationProperties.SetName(width,"効果 "+id+" の太さ");LiveText(width,()=>Effect().Width=double.Parse(width.Text,System.Globalization.CultureInfo.CurrentCulture));
+            void Number(string label,string name,double value,double min,double max,Action<double> set)
+            {
+                body.Children.Add(NumericEditor(label,value,out var input,min,max));
+                AutomationProperties.SetName(input,"効果 "+id+" の"+name);
+                LiveText(input,()=>set(double.Parse(input.Text,System.Globalization.CultureInfo.CurrentCulture)));
+            }
+            if(original.Kind=="縁取り") Number("縁の太さ（外側 / px）","太さ",original.Width,0,64,v=>Effect().Width=v);
+            if(original.Kind is "ドロップシャドウ" or "光彩（外側）")
+                Number(original.Kind=="光彩（外側）"?"広がり（px）":"ぼかし（px）","ぼかし",original.Blur,0,128,v=>Effect().Blur=v);
+            if(original.Kind=="ドロップシャドウ")
+            {
+                NumericPair(body,"横のずれ（px）",original.OffsetX,"縦のずれ（px）",original.OffsetY,out var x,out var y);
+                AutomationProperties.SetName(x,"効果 "+id+" の横のずれ");AutomationProperties.SetName(y,"効果 "+id+" の縦のずれ");
+                LiveText(x,()=>Effect().OffsetX=double.Parse(x.Text,System.Globalization.CultureInfo.CurrentCulture));
+                LiveText(y,()=>Effect().OffsetY=double.Parse(y.Text,System.Globalization.CultureInfo.CurrentCulture));
+            }
             var header=new DockPanel {LastChildFill=true};
             container.SizeChanged+=(_,_)=>header.Width=Math.Max(0,container.ActualWidth-24);
             var actions=new StackPanel {Orientation=Orientation.Horizontal};DockPanel.SetDock(actions,Dock.Right);header.Children.Add(actions);

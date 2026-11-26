@@ -87,17 +87,23 @@ internal static class DrawingOutline
     internal static DrawingGroup Apply(DrawingGroup drawing,LayerStyle style)
     {
         var effects=style.Effects.Where(e=>e.Enabled && e.Kind=="縁取り" && e.Width>0).Reverse().ToList();
-        if(effects.Count==0) return drawing;
-        var silhouette=Silhouette(drawing);if(silhouette.Bounds.IsEmpty) return drawing;
+        if(!style.Effects.Any(e=>e.Enabled)) return drawing;
+        var silhouette=effects.Count>0?Silhouette(drawing):Geometry.Empty;
+        if(drawing.Bounds.IsEmpty) return drawing;
         var result=new DrawingGroup();using(var dc=result.Open())
         {
+            foreach(var effect in style.Effects.AsEnumerable().Reverse().Where(e=>e.Enabled && e.Kind is "ドロップシャドウ" or "光彩（外側）"))
+                dc.DrawDrawing(DrawingEffects.SoftEffect(drawing,effect));
             foreach(var effect in effects)
             {
                 var expanded=silhouette.GetWidenedPathGeometry(new Pen(Brushes.Black,effect.Width*2){LineJoin=PenLineJoin.Round},0.02,ToleranceType.Absolute);
                 var outline=Combine(expanded,silhouette,GeometryCombineMode.Exclude);
                 dc.DrawGeometry(SceneRenderer.Brush(effect.Color),null,outline);
             }
-            dc.DrawDrawing(drawing);
+            Drawing colored=drawing;
+            foreach(var effect in style.Effects.AsEnumerable().Reverse().Where(e=>e.Enabled && e.Kind=="カラーオーバーレイ"))
+                colored=DrawingEffects.Overlay(colored,(Color)ColorConverter.ConvertFromString(effect.Color));
+            dc.DrawDrawing(colored);
         }
         return result;
     }

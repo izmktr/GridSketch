@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json.Serialization;
 using System.Windows.Media;
 
@@ -11,6 +11,12 @@ public sealed class LayerEffect
     public bool Enabled { get; set; } = true;
     public string Color { get; set; } = "#FFFFFF";
     public double Width { get; set; } = 2;
+    public double Blur { get; set; } = 8;
+    public double OffsetX { get; set; } = 4;
+    public double OffsetY { get; set; } = 4;
+    public static readonly string[] Kinds = ["縁取り", "ドロップシャドウ", "光彩（外側）", "カラーオーバーレイ"];
+    public static LayerEffect Create(string kind)=>new() {Kind=kind,Color=kind switch {"ドロップシャドウ"=>"#80000000","光彩（外側）"=>"#FFFFFF","カラーオーバーレイ"=>"#FF0000",_=>"#FFFFFF"}};
+
 }
 
 public sealed class LayerStyle : IJsonOnDeserialized
@@ -44,8 +50,12 @@ public sealed class LayerStyle : IJsonOnDeserialized
             throw new InvalidDataException("レイヤースタイルは32件以内で、効果のIDを重複させないでください。");
         foreach(var effect in Effects)
         {
-            if(effect.Kind!="縁取り" || !double.IsFinite(effect.Width) || effect.Width<0 || effect.Width>64)
+            if(!LayerEffect.Kinds.Contains(effect.Kind) || !double.IsFinite(effect.Width) || effect.Width<0 || effect.Width>64)
                 throw new InvalidDataException("縁取りの太さは0～64pxで指定してください。");
+            if(!double.IsFinite(effect.Blur) || effect.Blur<0 || effect.Blur>128 ||
+               !double.IsFinite(effect.OffsetX) || Math.Abs(effect.OffsetX)>2048 ||
+               !double.IsFinite(effect.OffsetY) || Math.Abs(effect.OffsetY)>2048)
+                throw new InvalidDataException("ぼかし・広がりは0～128px、影の位置は−2048～2048pxで指定してください。");
             _=(Color)ColorConverter.ConvertFromString(effect.Color);
         }
     }
@@ -55,7 +65,7 @@ public sealed class LayerStyle : IJsonOnDeserialized
         Effects=source.Effects.Select(saved=>
         {
             var effect=Effects.FirstOrDefault(e=>e.Id==saved.Id)??new LayerEffect {Id=saved.Id};
-            effect.Kind=saved.Kind;effect.Enabled=saved.Enabled;effect.Color=saved.Color;effect.Width=saved.Width;return effect;
+            effect.Kind=saved.Kind;effect.Enabled=saved.Enabled;effect.Color=saved.Color;effect.Width=saved.Width;effect.Blur=saved.Blur;effect.OffsetX=saved.OffsetX;effect.OffsetY=saved.OffsetY;return effect;
         }).ToList();
     }
 }
