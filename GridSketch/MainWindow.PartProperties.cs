@@ -132,6 +132,7 @@ public partial class MainWindow
             if (!n.IsGridContent && !n.IsOrganizer && n.Kind != ObjectKind.Line) keys.AddRange(["X", "Y", "Angle"]);
             if (n.Kind == ObjectKind.Image) keys.Insert(0, "ImageData");
             if (n.Kind is ObjectKind.Text or ObjectKind.GridText or ObjectKind.TextFrame) keys.InsertRange(0, ["Font", "FontSize", "Color", "Style.OutlineEnabled", "Style.OutlineColor", "Style.OutlineWidth"]);
+            if (n.Kind is not (ObjectKind.Text or ObjectKind.GridText or ObjectKind.TextFrame) && SupportsLayerStyles(n)) keys.InsertRange(0, ["Style.OutlineEnabled", "Style.OutlineColor", "Style.OutlineWidth"]);
             if (n.Kind is ObjectKind.Text or ObjectKind.TextFrame) keys.Insert(0, "Text");
             if (n.Kind is ObjectKind.Shape or ObjectKind.Line or ObjectKind.Border) keys.InsertRange(0, ["Color", "Thickness"]);
             if (n.Kind == ObjectKind.Shape) keys.Insert(0, "FillColor");

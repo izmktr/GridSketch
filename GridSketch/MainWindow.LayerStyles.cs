@@ -11,7 +11,7 @@ public partial class MainWindow
 {
     private readonly Dictionary<string,bool> effectExpansion=[];
     private FrameworkElement? stylePanel;
-    private static bool SupportsLayerStyles(SceneObject node)=>node.Kind is ObjectKind.Text or ObjectKind.GridText or ObjectKind.TextFrame;
+    private static bool SupportsLayerStyles(SceneObject node)=>node.Kind != ObjectKind.Canvas;
     private bool CanAddLayerStyle()=>activeTab is not null && SelectedLayers().Count==1 && SupportsLayerStyles(Selected) && document.Editable(Selected) && Selected.Style.Effects.Count<32;
     private MenuItem StyleAddMenu()
     {

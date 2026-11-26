@@ -187,6 +187,7 @@ public sealed class SceneRenderer
                     break;
             }
         }
+        if(node.Kind is not (ObjectKind.Text or ObjectKind.GridText or ObjectKind.TextFrame)) drawing=DrawingOutline.Apply(drawing,node.Style);
         var localBounds = drawing.Bounds;
         if(node.Kind==ObjectKind.TextFrame) localBounds.Union(SceneDocument.OwnLayoutRect(node));
         if (applyLayout && node.Kind == ObjectKind.Group && node.HasLayoutFrame && !node.OrganizeOnly) localBounds.Union(SceneDocument.OwnLayoutRect(node));
@@ -276,7 +277,8 @@ public sealed class SceneRenderer
         dc.DrawDrawing(drawing); dc.Pop(); dc.Pop(); dc.Pop(); dc.Pop();
         return result;
     }
-    private static BitmapSource DocumentImage(byte[] bytes) => GridSketch.Document.DecodeImage(bytes);
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<byte[],BitmapSource> documentImages=new();
+    private static BitmapSource DocumentImage(byte[] bytes) => documentImages.GetValue(bytes,GridSketch.Document.DecodeImage);
     private static void DrawBorders(DrawingContext dc, SceneObject node, SceneObject grid, Pen pen)
     {
         var metrics = GridGeometry.For(grid);
