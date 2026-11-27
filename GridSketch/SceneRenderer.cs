@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -396,6 +396,7 @@ public sealed partial class SceneSurface : FrameworkElement
 {
     public (SceneObject Grid, Rect Bounds)? GridStructurePreview { get; set; }
     public bool ShowSelectionBounds { get; set; }
+    public Rect? MacroHighlight { get; set; }
     private double minimumWorkspaceWidth = 2400, minimumWorkspaceHeight = 1800;
     public const double Origin = 1024;
     public double OriginX { get; private set; } = Origin;
@@ -410,7 +411,7 @@ public sealed partial class SceneSurface : FrameworkElement
     public List<Glyph> Preview { get; set; } = [];
     public void Refresh(SceneDocument document)
     {
-        HoveredCell = null;
+        HoveredCell = null; MacroHighlight = null;
         Renderer = new SceneRenderer(document);
         var extents = Renderer.OutputBounds; extents.Union(Renderer.ContentBounds);
         OriginX = Math.Max(OriginX, Math.Ceiling(-extents.Left) + 128);
@@ -551,6 +552,7 @@ public sealed partial class SceneSurface : FrameworkElement
             dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(70, 220, 60, 40)), null, preview.Bounds);
             dc.Pop();
         }
+        if(MacroHighlight is {} macroRect) dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(45,255,140,0)),new Pen(Brushes.DarkOrange,2),macroRect);
         DrawCanvasTextEdit(dc);
         DrawLineHandles(dc);
         DrawPickCandidate(dc);

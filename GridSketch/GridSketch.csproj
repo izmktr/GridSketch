@@ -9,5 +9,11 @@
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets\GridSketch.ico" />
+    <EmbeddedResource Include="MacroApi.js" />
+    <Content Include="../document/licenses/*.txt" Link="Licenses/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../examples/macros/*.js" Link="Macros/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Jint" Version="4.18.1" />
   </ItemGroup>
 </Project>

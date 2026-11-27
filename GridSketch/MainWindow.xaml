@@ -107,6 +107,7 @@
     <MenuItem Header="ライン・矢印" Tag="Line" Click="AddClick"/>
     <MenuItem Header="図形" Tag="Shape" Click="AddClick"/>
    </MenuItem>
+   <MenuItem x:Name="MacroMenu" Header="マクロ(_M)" SubmenuOpened="MacroMenuOpened"><MenuItem Header="実行…" Click="MacroOpenClick"/></MenuItem>
    <MenuItem x:Name="PartsDocumentMenu" Header="部品(_P)">
     <MenuItem Header="ライブラリ…" Click="PartLibraryClick"/>
     <MenuItem Header="選択グループ・フレームを登録…" Click="RegisterPartClick"/>
