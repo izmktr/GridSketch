@@ -75,6 +75,8 @@
    <MenuItem x:Name="EditDocumentMenu" Header="編集(_E)">
     <MenuItem Header="元に戻す(_U)" Command="ApplicationCommands.Undo"/>
     <MenuItem Header="やり直し(_R)" Command="ApplicationCommands.Redo"/>
+    <Separator/>
+    <MenuItem x:Name="PasteClipboardMenu" Header="貼り付け(_P)" Command="ApplicationCommands.Paste" InputGestureText="Ctrl+V"/>
    </MenuItem>
    <MenuItem x:Name="LayerStylesMenu" Header="レイヤー(_L)" SubmenuOpened="LayerStylesMenuOpened"><MenuItem Header="スタイルを追加"/></MenuItem>
    <MenuItem x:Name="ViewDocumentMenu" Header="表示(_V)">

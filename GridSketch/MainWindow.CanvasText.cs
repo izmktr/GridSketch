@@ -22,6 +22,7 @@ public partial class MainWindow
         PreviewMouseDown+=(_,e)=>
         {
             if(canvasText is null || e.OriginalSource is not Visual visual) return;
+            if(visual==EditDocumentMenu || visual.IsDescendantOf(EditDocumentMenu) || visual==PasteClipboardMenu || visual.IsDescendantOf(PasteClipboardMenu)) return;
             if(visual!=Surface && !visual.IsDescendantOf(Surface) && visual!=CanvasTextInput && !visual.IsDescendantOf(CanvasTextInput)) EndCanvasTextEdit();
         };
         PreviewKeyDown+=CanvasTextKey;
@@ -104,7 +105,11 @@ public partial class MainWindow
         }
         finally {endingCanvasText=false;}
     }
-    private void CanvasTextInputLostFocus(object sender,KeyboardFocusChangedEventArgs e) => EndCanvasTextEdit();
+    private void CanvasTextInputLostFocus(object sender,KeyboardFocusChangedEventArgs e)
+    {
+        if(e.NewFocus is Visual visual && (visual==EditDocumentMenu || visual.IsDescendantOf(EditDocumentMenu) || visual==PasteClipboardMenu || visual.IsDescendantOf(PasteClipboardMenu))) return;
+        EndCanvasTextEdit();
+    }
     private bool CanvasTextMouseDown(Point point)
     {
         if(canvasText is not {} edit) return false;

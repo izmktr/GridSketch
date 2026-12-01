@@ -40,6 +40,12 @@ internal static class Program
             try { ObjectOutlineChecks.Run(window,Path.GetTempPath()); } finally { app.Shutdown(); }
             return;
         }
+        if(args.SequenceEqual(new[]{"--clipboard"}))
+        {
+            var app=new App();var window=new MainWindow();window.Show();window.UpdateLayout();
+            try { ClipboardChecks.Run(window); } finally { app.Shutdown(); }
+            return;
+        }
         if(args.SequenceEqual(new[]{"--macros"}))
         {
             var app=new App();var window=new MainWindow();window.Show();window.UpdateLayout();
@@ -203,6 +209,7 @@ internal static class Program
             ObjectOutlineChecks.Run(window,Path.GetDirectoryName(temp)!);
             ExtraLayerStyleChecks.Run(window,Path.GetDirectoryName(temp)!);
             MacroChecks.Run(window,Path.GetDirectoryName(temp)!);
+            ClipboardChecks.Run(window);
             CellFrameChecks.Run(Path.GetDirectoryName(temp)!);
             RegionFrameChecks.Run(Path.GetDirectoryName(temp)!);
             DragPaintChecks.Run(window);

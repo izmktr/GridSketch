@@ -30,6 +30,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         InitializeCanvasTextEditing();
+        InitializeClipboardPaste();
         PreviewKeyDown += PageShortcut;
         Layers.PreviewMouseDown += LayerMouseDown;
         Surface.MouseRightButtonDown += GridContextMenu;
