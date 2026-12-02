@@ -9,27 +9,35 @@ namespace GridSketch;
 
 public partial class MainWindow
 {
+    private bool NativePasteEditor(object? target)=>target is TextBoxBase or PasswordBox && target!=GridInput && target!=CanvasTextInput;
     private void InitializeClipboardPaste()
     {
-        var binding=new CommandBinding(ApplicationCommands.Paste,
-            (_,e)=>{Try(()=>PasteClipboardData(Clipboard.GetDataObject()));e.Handled=true;},
-            (_,e)=>{e.CanExecute=activeTab is not null;e.Handled=true;});
-        binding.PreviewCanExecute+=(_,e)=>
+        CommandBindings.Add(new CommandBinding(ApplicationCommands.Paste,
+            (_,e)=>
+            {
+                if(NativePasteEditor(e.OriginalSource) || NativePasteEditor(Keyboard.FocusedElement)) return;
+                Try(()=>PasteClipboardData(Clipboard.GetDataObject()));e.Handled=true;
+            },
+            (_,e)=>{e.CanExecute=activeTab is not null;e.Handled=true;}));
+        // A CommandBinding's PreviewExecuted marks the command handled even when
+        // its delegate returns without doing anything. Routed-event handlers let
+        // native property editors keep their own paste/selection/undo behavior.
+        CommandManager.AddPreviewCanExecuteHandler(this,(_,e)=>
         {
+            if(e.Command!=ApplicationCommands.Paste || NativePasteEditor(e.OriginalSource) || NativePasteEditor(Keyboard.FocusedElement)) return;
             if(canvasText is null && Keyboard.FocusedElement!=GridInput) return;
-            e.CanExecute=activeTab is not null && !canvasTextComposing && !gridComposing;
-            e.Handled=true;
-        };
-        binding.PreviewExecuted+=(_,e)=>
+            e.CanExecute=activeTab is not null && !canvasTextComposing && !gridComposing;e.Handled=true;
+        });
+        CommandManager.AddPreviewExecutedHandler(this,(_,e)=>
         {
+            if(e.Command!=ApplicationCommands.Paste || NativePasteEditor(e.OriginalSource) || NativePasteEditor(Keyboard.FocusedElement)) return;
             if(canvasText is null && Keyboard.FocusedElement!=GridInput) return;
             Try(()=>PasteClipboardData(Clipboard.GetDataObject()));e.Handled=true;
-        };
-        CommandBindings.Add(binding);
+        });
     }
     private void PasteClipboardData(IDataObject? data)
     {
-        if(data is null || activeTab is null) return;
+        if(data is null || activeTab is null || NativePasteEditor(Keyboard.FocusedElement)) return;
         string? text=data.GetDataPresent(DataFormats.UnicodeText)?data.GetData(DataFormats.UnicodeText) as string:
             data.GetDataPresent(DataFormats.Text)?data.GetData(DataFormats.Text) as string:null;
         if(canvasText is not null)

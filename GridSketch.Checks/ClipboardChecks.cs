@@ -21,6 +21,19 @@ internal static class ClipboardChecks
         void Select(SceneObject node){typeof(MainWindow).GetField("selectedId",flags)!.SetValue(window,node.Id);Call("RefreshAll");viewport.Focus();}
         void Paste(IDataObject data)=>Call("PasteClipboardData",data);
         var doc=new SceneDocument();Call("AddProjectTab",doc,null!);viewport.Focus();
+        void CheckPropertyRouting(Panel host,string label)
+        {
+            var box=new TextBox {Text="beforeSELECTafter"};host.Children.Add(box);window.UpdateLayout();box.Focus();box.Select(6,6);
+            bool reached=false;int count=Current().All().Count();
+            // Supply the text at the control's preview stage, without changing the user's clipboard.
+            box.AddHandler(CommandManager.PreviewCanExecuteEvent,new CanExecuteRoutedEventHandler((_,e)=>{if(e.Command==ApplicationCommands.Paste){e.CanExecute=true;e.Handled=true;}}));
+            box.AddHandler(CommandManager.PreviewExecutedEvent,new ExecutedRoutedEventHandler((_,e)=>{if(e.Command==ApplicationCommands.Paste){reached=true;box.SelectedText="PASTED";e.Handled=true;}}));
+            ApplicationCommands.Paste.Execute(null,box);
+            Check(reached && box.Text=="beforePASTEDafter" && Current().All().Count()==count,label);
+            if(typeof(MainWindow).GetField("canvasText",flags)!.GetValue(window) is not null)((TextBox)window.FindName("CanvasTextInput")).Focus();else viewport.Focus();
+            host.Children.Remove(box);
+        }
+        CheckPropertyRouting((StackPanel)window.FindName("Properties"),"Paste command reaches property text editor instead of being swallowed by window");viewport.Focus();
         var text=new DataObject();text.SetText("日本語\r\n2行目");int undo=UndoCount();Paste(text);var first=Selected();
         Check(first.Kind==ObjectKind.Text && first.Text=="日本語\r\n2行目" && UndoCount()==undo+1,"Clipboard text creates a free-text object with line breaks and one undo");
         Paste(text);var second=Selected();Check(Current().Canvas.Children.IndexOf(second)==1 && UndoCount()==undo+2,"Each paste is independent and inserts below selected sibling");
@@ -40,6 +53,8 @@ internal static class ClipboardChecks
         Check(selector.States.Count==1 && selector.States[0].ObjectId==Selected().Id,"Paste into a selector registers the new template state");
         var free=Current().Find(first.Id)!;Select(free);
         var point=Current().World(free).Transform(new Point());Call("StartCanvasTextEdit",free,new Point(point.X+surface.OriginX,point.Y+surface.OriginY));
+        CheckPropertyRouting((Panel)typeof(MainWindow).GetField("textFormattingPanel",flags)!.GetValue(window)!,"Formatting property paste takes priority over active canvas text session");
+        ((TextBox)window.FindName("CanvasTextInput")).Focus();
         var edit=(CanvasTextEditSession)typeof(MainWindow).GetField("canvasText",flags)!.GetValue(window)!;edit.SelectAll();undo=UndoCount();int nodes=Current().All().Count();Paste(mixed);
         Check(free.Text=="image takes priority" && Current().All().Count()==nodes && UndoCount()==undo,"Text editing uses only clipboard text and preserves the edit undo session");
         var imageOnly=new DataObject();imageOnly.SetImage(bitmap);Paste(imageOnly);Check(free.Text=="image takes priority" && Current().All().Count()==nodes,"Image-only clipboard is ignored during text editing");
