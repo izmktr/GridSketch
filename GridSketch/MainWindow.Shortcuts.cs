@@ -37,6 +37,8 @@ public partial class MainWindow
             return true;
         }
         if (typing) return false;
+        if(modifiers==ModifierKeys.Control && Selected.Kind==ObjectKind.Text && key is Key.B or Key.I or Key.U)
+        {ToggleTextFormat(key==Key.B?"bold":key==Key.I?"italic":"underline");return true;}
         if (modifiers == ModifierKeys.Control && key == Key.D)
         {
             Try(() =>

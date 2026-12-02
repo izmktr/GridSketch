@@ -106,7 +106,9 @@ public sealed class SceneObject
     public HashSet<CellPosition> FilledCells { get; set; } = [];
     public string Font { get; set; } = "Yu Gothic";
     public double FontSize { get; set; } = 28;
-    public string Text { get; set; } = "テキスト";
+    private string text = "テキスト";
+    public string Text { get=>text; set { if(value is not null && text!=value) TextFormatting.TextChanged(this,text,value);text=value!;} }
+    public List<TextFormatSpan> TextFormats {get;set;} = [];
     public TextFrameSettings TextFrame { get; set; } = new();
     public string Alignment { get; set; } = "中央";
     public byte[]? ImageData { get; set; }
@@ -432,7 +434,7 @@ public sealed partial class SceneDocument
             if (node.FrameCells is null || node.RegionLinks is null || !double.IsFinite(node.MarginY)) throw new InvalidDataException("領域枠またはマス内余白が不正です。");
             if (node.BorderEndCap is not (null or "中央まで" or "四角" or "丸")) throw new InvalidDataException("罫線の端の形が不正です。");
             if (node.Style is null) throw new InvalidDataException("レイヤースタイルがありません。");
-            node.Style.Validate();
+            node.Style.Validate();TextFormatting.Validate(node);
             if (!double.IsFinite(node.LineCellWidth) || !double.IsFinite(node.LineCellHeight) || node.LineCellWidth < 0 || node.LineCellHeight < 0
                 || node.LineColumnWidths is {} widths && (widths.Length is < 1 or > 200 || widths.Any(v=>!double.IsFinite(v) || v<12 || v>2048))
                 || node.LineRowHeights is {} heights && (heights.Length is < 1 or > 200 || heights.Any(v=>!double.IsFinite(v) || v<12 || v>2048)))

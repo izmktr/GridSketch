@@ -21,6 +21,7 @@ public partial class MainWindow
         canvasCaretTimer.Tick+=(_,_)=>{Surface.TextCaretVisible=!Surface.TextCaretVisible;Surface.InvalidateVisual();};
         PreviewMouseDown+=(_,e)=>
         {
+            if(textFormatDialog || InTextFormatting(e.OriginalSource)) return;
             if(canvasText is null || e.OriginalSource is not Visual visual) return;
             if(visual==EditDocumentMenu || visual.IsDescendantOf(EditDocumentMenu) || visual==PasteClipboardMenu || visual.IsDescendantOf(PasteClipboardMenu)) return;
             if(visual!=Surface && !visual.IsDescendantOf(Surface) && visual!=CanvasTextInput && !visual.IsDescendantOf(CanvasTextInput)) EndCanvasTextEdit();
@@ -47,6 +48,7 @@ public partial class MainWindow
         Canvas.SetLeft(CanvasTextInput,point.X);Canvas.SetTop(CanvasTextInput,point.Y-edit.Node.FontSize*Zoom.Value/2);
         CanvasTextInput.FontFamily=new FontFamily(edit.Node.Font);CanvasTextInput.FontSize=Math.Clamp(edit.Node.FontSize*Zoom.Value,8,512);
         CanvasTextInput.Height=Math.Max(24,CanvasTextInput.FontSize*1.5);CanvasTextInput.Visibility=Visibility.Visible;
+        refreshTextFormatting?.Invoke();
         CanvasTextInput.Opacity=canvasTextComposing?1:0;Surface.TextCaretVisible=true;Surface.InvalidateVisual();
     }
     private void EditCanvasText(Action<CanvasTextEditSession> action)
@@ -107,6 +109,7 @@ public partial class MainWindow
     }
     private void CanvasTextInputLostFocus(object sender,KeyboardFocusChangedEventArgs e)
     {
+        if(textFormatDialog || InTextFormatting(e.NewFocus)) return;
         if(e.NewFocus is Visual visual && (visual==EditDocumentMenu || visual.IsDescendantOf(EditDocumentMenu) || visual==PasteClipboardMenu || visual.IsDescendantOf(PasteClipboardMenu))) return;
         EndCanvasTextEdit();
     }
@@ -132,6 +135,7 @@ public partial class MainWindow
     }
     private void CanvasTextKey(object sender,KeyEventArgs e)
     {
+        if(InTextFormatting(Keyboard.FocusedElement) || textFormatDialog) return;
         if(e.Handled || canvasText is null || canvasTextComposing || e.Key==Key.ImeProcessed) return;
         var modifiers=Keyboard.Modifiers;bool control=modifiers.HasFlag(ModifierKeys.Control),shift=modifiers.HasFlag(ModifierKeys.Shift);
         if(modifiers.HasFlag(ModifierKeys.Alt)) return;
@@ -143,6 +147,7 @@ public partial class MainWindow
         if(control)
         {
             if(e.Key is Key.Z or Key.Y) {EndCanvasTextEdit();if(e.Key==Key.Z) Undo();else Redo();Viewport.Focus();e.Handled=true;return;}
+            if(canvasText.Node.Kind==ObjectKind.Text && e.Key is Key.B or Key.I or Key.U) {ToggleTextFormat(e.Key==Key.B?"bold":e.Key==Key.I?"italic":"underline");e.Handled=true;return;}
             if(e.Key==Key.A) {canvasText.SelectAll();UpdateCanvasTextCaret();e.Handled=true;return;}
             if(e.Key is Key.C or Key.X)
             {

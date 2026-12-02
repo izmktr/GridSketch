@@ -332,6 +332,7 @@ public sealed class SceneRenderer
     private static Geometry TextGeometry(string text, string font, double size) => new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(font), size, Brushes.Black, 1).BuildGeometry(new Point());
     internal static DrawingGroup StyledText(SceneObject node, string value, string font, double size)
     {
+        if(node.Kind==ObjectKind.Text && node.TextFormats.Count>0) return DrawingOutline.Apply(new StyledTextLayout(node).Drawing,node.Style);
         var geometry = TextGeometry(value, font, size);
         var drawing = new DrawingGroup();
         using(var dc = drawing.Open()) dc.DrawGeometry(Brush(node.Color), null, geometry);

@@ -275,6 +275,7 @@ public partial class MainWindow : Window
             case ObjectKind.Text:
                 FontField(node);
                 Number("文字サイズ（px）", node.FontSize, v => node.FontSize = v, 1, 512); ColorField("文字色", node.Color, v => node.Color = v);
+                if(node.Kind==ObjectKind.Text) TextFormattingProperties();
                 if(node.Kind==ObjectKind.TextFrame) { Section("文字フレーム"); TextFrameProperties(node); }
                 if (node.Kind == ObjectKind.GridText)
                 {

@@ -23,6 +23,8 @@ public sealed class CanvasTextEditSession
     public int SelectionStart => Math.Min(Caret,Anchor);
     public int SelectionEnd => Math.Max(Caret,Anchor);
     private int? caretLine;
+    public TextFormat? PendingFormat {get;set;}
+    public TextFormat InsertionFormat => PendingFormat ?? TextFormatting.Expand(Node).ElementAtOrDefault(SelectionEnd>SelectionStart?SelectionStart:Math.Max(0,SelectionStart-1)) ?? new();
     public TextEditCaret Current
     {
         get {var matches=Carets.Where(c=>c.Index==Caret).ToList();return matches.LastOrDefault(c=>caretLine is null || c.Line==caretLine,matches[^1]);}
@@ -43,6 +45,10 @@ public sealed class CanvasTextEditSession
             Carets=layout.Carets.Select(c=>new TextEditCaret(c.Index,c.Position,c.Section*node.TextFrame.Lines+c.Line)).ToList();
             foreach(var g in layout.Glyphs) Cells.Add(new(g.SourceIndex,new Rect(g.Center.X-node.FontSize/2,g.Center.Y-node.FontSize/2,node.FontSize,node.FontSize)));
             HitBounds=new TextFrameMetrics(node).Bounds;
+        }
+        else if(node.TextFormats.Count>0)
+        {
+            var layout=new StyledTextLayout(node);Carets=layout.Carets;Cells=layout.Cells;HitBounds=layout.Bounds;
         }
         else
         {
@@ -73,9 +79,9 @@ public sealed class CanvasTextEditSession
     private int Clamp(int index) => Carets.MinBy(c=>Math.Abs(c.Index-Math.Clamp(index,0,VisibleEnd))).Index;
     public void Select(int index,bool extend=false)
     {
-        Caret=Clamp(index);if(!extend) Anchor=Caret;preferredAlong=null;caretLine=null;
+        PendingFormat=null;Caret=Clamp(index);if(!extend) Anchor=Caret;preferredAlong=null;caretLine=null;
     }
-    public void SelectAll() {Anchor=0;Caret=VisibleEnd;preferredAlong=null;}
+    public void SelectAll() {PendingFormat=null;Anchor=0;Caret=VisibleEnd;preferredAlong=null;}
     private static List<string> SourceElements(string text)
     {
         var result=new List<string>();var iterator=StringInfo.GetTextElementEnumerator(text);
@@ -101,7 +107,17 @@ public sealed class CanvasTextEditSession
         var elements=SourceElements(Node.Text);var inserted=SourceElements(input);int start=SelectionStart;
         var result=string.Concat(elements.Take(start).Concat(inserted).Concat(elements.Skip(SelectionEnd)));
         if(result.Length>10000) throw new InvalidOperationException("文章は10000文字以内で入力してください。");
-        Node.Text=result;caretLine=null;Caret=Anchor=start+inserted.Count;Rebuild();Anchor=Caret;preferredAlong=null;
+        var formats=TextFormatting.Expand(Node);var insertedFormat=InsertionFormat;
+        var updated=TextFormatting.ReplacementFormats(Node,start,SelectionEnd,input,insertedFormat);
+        Node.Text=result;TextFormatting.Store(Node,updated);caretLine=null;Caret=Anchor=start+inserted.Count;Rebuild();Anchor=Caret;preferredAlong=null;
+    }
+    public void FormatSelection(Func<TextFormat,TextFormat> transform)
+    {
+        if(!document.Editable(Node))throw new InvalidOperationException("ロックされています。");
+        if(SelectionStart==SelectionEnd){PendingFormat=transform(InsertionFormat with {});return;}
+        var formats=TextFormatting.Expand(Node);
+        for(int i=SelectionStart;i<SelectionEnd;i++)formats[i]=transform(formats[i] with {});
+        TextFormatting.Store(Node,formats);Rebuild();
     }
     public void Delete(bool backwards)
     {
@@ -115,6 +131,7 @@ public sealed class CanvasTextEditSession
     }
     public void Move(Key key,bool extend,bool control=false)
     {
+        PendingFormat=null;
         if(key is Key.Home or Key.End)
         {
             var range=control?Carets:Carets.Where(c=>c.Line==Current.Line);

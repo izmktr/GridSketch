@@ -9,7 +9,7 @@ public partial class MainWindow
 {
     private static readonly Dictionary<string, string> PartPropertyLabels = new()
     {
-        ["TextFrame"] = "文字フレームの組み方", ["ImageData"] = "画像", ["Text"] = "文章", ["Font"] = "フォント", ["FontSize"] = "文字サイズ",
+        ["TextFormats"] = "文字修飾", ["TextFrame"] = "文字フレームの組み方", ["ImageData"] = "画像", ["Text"] = "文章", ["Font"] = "フォント", ["FontSize"] = "文字サイズ",
         ["Color"] = "文字・線の色", ["FillColor"] = "塗り色", ["Width"] = "幅", ["Height"] = "高さ",
         ["X"] = "位置 X", ["Y"] = "位置 Y", ["Angle"] = "回転", ["Visible"] = "表示", ["Locked"] = "ロック",
         ["Style.Effects"] = "レイヤースタイル", ["Name"] = "名前", ["Thickness"] = "線の太さ", ["Style.OutlineEnabled"] = "縁取り",
