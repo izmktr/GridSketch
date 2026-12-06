@@ -54,6 +54,7 @@ public partial class MainWindow
         Item("削除", !root && editable && node.PartOwnerId is null, () => DeleteClick(this, new RoutedEventArgs()));
         Item("親の変更…", document.ReparentSelectionError(SelectedLayers()) is null, ChooseSelectedParents);
         menu.Items.Add(new Separator());
+        menu.Items.Add(ObjectAddMenu());
         menu.Items.Add(StyleAddMenu());
         Item("名前の変更…", editable, RenameLayer);
         Item("グループ化", GroupSelectionError() is null, () => WrapClick(this, new RoutedEventArgs()));
@@ -78,6 +79,28 @@ public partial class MainWindow
         Item(node.Locked ? "ロック解除" : "ロック", !root && parentEditable, () => ToggleProperty(true));
         menu.Items.Add(new Separator());
         Item("部品として登録…", node.Kind == ObjectKind.Group, () => RegisterPartClick(this, new RoutedEventArgs()));
+    }
+
+    private MenuItem ObjectAddMenu()
+    {
+        var menu = new MenuItem { Header = "オブジェクトを追加", IsEnabled = AddDocumentMenu.IsEnabled };
+        CopyItems(AddDocumentMenu, menu);
+        return menu;
+
+        void CopyItems(MenuItem source, MenuItem target)
+        {
+            foreach (var item in source.Items)
+            {
+                if (item is Separator) target.Items.Add(new Separator());
+                else if (item is MenuItem entry)
+                {
+                    var copy = new MenuItem { Header = entry.Header, Tag = entry.Tag, IsEnabled = entry.IsEnabled };
+                    if (entry.HasItems) CopyItems(entry, copy);
+                    else copy.Click += AddClick;
+                    target.Items.Add(copy);
+                }
+            }
+        }
     }
 
     private void DuplicateLayer() => Change(() =>
