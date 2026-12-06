@@ -66,8 +66,10 @@ public sealed partial class SceneDocument
             node.StateCells = source.StateCells.Select(c => new CellStatePlacement { Column = c.Column + dx, Row = c.Row + dy, StateId = c.StateId }).ToList();
     }
 
-    public void MoveOnGrid(SceneObject node, Point origin, Vector delta, SceneObject? contentOrigin = null, double zoom = 1)
+    public void MoveOnGrid(SceneObject node, Point origin, Vector delta, SceneObject? contentOrigin = null, double zoom = 1, bool constrainAxis = false)
     {
+        bool horizontal = Math.Abs(delta.X) >= Math.Abs(delta.Y);
+        if (constrainAxis) delta = horizontal ? new Vector(delta.X, 0) : new Vector(0, delta.Y);
         if (MovesCellContents(node) && GridFor(node) is { } contentGrid)
         {
             MoveCellContents(node, contentOrigin ?? Restore(Snapshot()).Find(node.Id)!, contentGrid, delta); return;
@@ -78,6 +80,11 @@ public sealed partial class SceneDocument
             var coordinate=GridGeometry.For(grid).ToGrid(GridGeometry.For(grid).FromGrid(origin)+delta);
             node.GridColumn = Math.Round(coordinate.X * 2, MidpointRounding.AwayFromZero) / 2;
             node.GridRow = Math.Round(coordinate.Y * 2, MidpointRounding.AwayFromZero) / 2;
+            if (constrainAxis)
+            {
+                if (horizontal) node.GridRow = origin.Y;
+                else node.GridColumn = origin.X;
+            }
             node.X = node.Y = 0;
             return;
         }
@@ -93,5 +100,11 @@ public sealed partial class SceneDocument
         // positions must also land on the current coordinate lattice.
         node.X = Math.Round((origin.X + delta.X) / stepX, MidpointRounding.AwayFromZero) * stepX;
         node.Y = Math.Round((origin.Y + delta.Y) / stepY, MidpointRounding.AwayFromZero) * stepY;
+        // The locked coordinate must keep its exact starting value, even off the snap lattice.
+        if (constrainAxis)
+        {
+            if (horizontal) node.Y = origin.Y;
+            else node.X = origin.X;
+        }
     }
 }

@@ -39,6 +39,7 @@ public partial class MainWindow : Window
         PreviewKeyDown += CancelTextFrameResize;
         PreviewKeyDown += CancelLineHandle;
         PreviewKeyDown += EditorShortcutKey;
+        PreviewKeyDown += ObjectMoveModifierChanged; PreviewKeyUp += ObjectMoveModifierChanged;
         PreviewKeyDown += GridRangeDeleteKey;
         PreviewKeyDown += GuidePreviewKeyDown; PreviewKeyUp += GuidePreviewKeyUp;
         Deactivated += (_, _) => { SetCleanPreview(false); ClearCanvasPick(); suppressPickAltKeyUp = false; };
@@ -612,8 +613,7 @@ public partial class MainWindow : Window
         if (dragStart is { } start)
         {
             if (lineHandleDrag is not null) { lineHandleDrag.Move(Surface.ToWorld(p) - start, Zoom.Value); RefreshSurface(); return; }
-            var current = Surface.ToWorld(p); var parent = document.Parent(node)!; var inverse = document.World(parent); inverse.Invert(); var delta = inverse.Transform(current) - inverse.Transform(start);
-            document.MoveOnGrid(node, dragPosition, delta, dragContentOrigin, Zoom.Value); RefreshSurface(); return;
+            MoveDraggedObject(p); return;
         }
         if (!Surface.CleanPreview && Keyboard.Modifiers == ModifierKeys.Alt) { UpdateCanvasPick(p); return; }
         if (altPickActive) ClearCanvasPick();
@@ -636,6 +636,24 @@ public partial class MainWindow : Window
         if (hoverCell != Surface.HoveredCell) { Surface.HoveredCell = hoverCell; Surface.InvalidateVisual(); }
         if (edge != Surface.HoveredEdge) { Surface.HoveredEdge = edge; Surface.InvalidateVisual(); }
     }
+    private void MoveDraggedObject(Point point)
+    {
+        if (dragStart is not { } start) return;
+        var node = Selected;
+        var inverse = document.World(document.Parent(node)!); inverse.Invert();
+        var delta = inverse.Transform(Surface.ToWorld(point)) - inverse.Transform(start);
+        document.MoveOnGrid(node, dragPosition, delta, dragContentOrigin, Zoom.Value,
+            constrainAxis: Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+        RefreshSurface();
+    }
+
+    private void ObjectMoveModifierChanged(object sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.LeftShift or Key.RightShift) || e.IsRepeat || dragStart is null
+            || lineHandleDrag is not null || gridResize is not null || textFrameHandle is not null) return;
+        MoveDraggedObject(Mouse.GetPosition(Surface));
+    }
+
     private void StartPaint(SceneObject node, SceneObject grid, Point point, GridEdge? edge = null)
     {
         if (node.IsStateSelector && node.States.Count == 0) { Status.Text = "子に画像などを追加するか、プロパティで状態を追加してください。"; return; }

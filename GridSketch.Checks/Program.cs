@@ -70,6 +70,11 @@ internal static class Program
             try { LayerStyleChecks.Run(window,Path.GetTempPath()); } finally { app.Shutdown(); }
             return;
         }
+        if(args.SequenceEqual(new[]{"--grid-movement"}))
+        {
+            GridMovementChecks.Run(Path.GetTempPath());
+            return;
+        }
         if(args.SequenceEqual(new[]{"--layer-menu"}))
         {
             var app=new App();var window=new MainWindow();window.Show();window.UpdateLayout();
